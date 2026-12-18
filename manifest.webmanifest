@@ -1,0 +1,32 @@
+{
+ "name": "Hồ sơ theo dõi bệnh nhân",
+ "short_name": "Hồ sơ BN",
+ "description": "Theo dõi chỉ số sinh tồn, đường huyết, thuốc và lịch sử khám. Dữ liệu chỉ lưu trên máy.",
+ "lang": "vi",
+ "start_url": "./",
+ "scope": "./",
+ "display": "standalone",
+ "orientation": "portrait",
+ "background_color": "#f1f5f4",
+ "theme_color": "#0f766e",
+ "icons": [
+  {
+   "src": "icon-192.png",
+   "sizes": "192x192",
+   "type": "image/png",
+   "purpose": "any"
+  },
+  {
+   "src": "icon-512.png",
+   "sizes": "512x512",
+   "type": "image/png",
+   "purpose": "any"
+  },
+  {
+   "src": "icon-512.png",
+   "sizes": "512x512",
+   "type": "image/png",
+   "purpose": "maskable"
+  }
+ ]
+}
