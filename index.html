@@ -276,7 +276,7 @@ function list(){
   +'<form class="box" id="np"><input class="full" id="nn" placeholder="Mã hoặc họ tên bệnh nhân" required maxlength="80" autocomplete="off"><input id="ny" type="number" min="1900" max="2100" placeholder="Năm sinh"><select id="ns" aria-label="Giới tính"><option value="">Giới tính</option><option value="f">Nữ</option><option value="m">Nam</option></select><input id="nh" type="number" inputmode="decimal" step="0.5" min="50" max="230" placeholder="Chiều cao (cm)" aria-label="Chiều cao (cm)"><input id="nb" placeholder="Bệnh nền (nếu có)" maxlength="120"><button class="add full" type="submit">Thêm bệnh nhân</button></form>';
   h+=P.length?P.map(function(p){var l=p.m.slice().sort(function(a,b){return a.d<b.d?1:-1})[0];
     return '<div class="box pt" data-open="'+p.id+'"><b>'+esc(p.n)+'</b><div class="m">'+pInfo(p)+'</div><div class="m">'+p.m.length+' lần đo, '+p.v.length+' lần khám'+(l?'. Đo gần nhất '+fd(l.d):'')+'</div>'+alertLine(p)+'</div>'}).join(''):'<div class="empty">Chưa có bệnh nhân. Thêm bệnh nhân đầu tiên ở trên.</div>';
-  h+=backupBox()+'<p class="note">Dữ liệu lưu trong trình duyệt của thiết bị này, không mã hóa và không tự đồng bộ giữa các máy. Hãy xuất file sao lưu định kỳ. Nên dùng mã bệnh nhân thay cho họ tên đầy đủ.</p>'+'<p class="cr">© 2026 Bác sỹ Thân Lê Thắng · Hồ sơ theo dõi bệnh nhân<span class="ver"> · bản iPhone 1.4</span></p>';
+  h+=backupBox()+'<p class="note">Dữ liệu lưu trong trình duyệt của thiết bị này, không mã hóa và không tự đồng bộ giữa các máy. Hãy xuất file sao lưu định kỳ. Nên dùng mã bệnh nhân thay cho họ tên đầy đủ.</p>'+'<p class="cr">© 2026 Bác sỹ Thân Lê Thắng · Hồ sơ theo dõi bệnh nhân<span class="ver"> · bản iPhone 1.5</span></p>';
   $('app').innerHTML=h}
 var pedit=false;
 var TABS=[['o','Tổng quan'],['m','Chỉ số sinh tồn'],['d','Thuốc'],['v','Lịch sử khám'],['i','Nhật ký tiêm insulin']],ochart=false,vchart=false;
@@ -289,7 +289,7 @@ function detail(){
   else if(tab==='i')h+=iTab();
   else if(tab==='x')h+=labList(p);
   else h+=hTab(p);
-  h+='<div class="row" style="margin-top:18px"><span class="note">Mức bất thường và NEWS2 chỉ để tham khảo, không thay thế đánh giá lâm sàng.</span><button class="ghost'+(armed===p.id?' arm':'')+'" data-dp="'+p.id+'">'+(armed===p.id?'Xóa hồ sơ?':'Xóa hồ sơ')+'</button></div>'+'<p class="cr">© 2026 Bác sỹ Thân Lê Thắng · Hồ sơ theo dõi bệnh nhân<span class="ver"> · bản iPhone 1.4</span></p>';
+  h+='<div class="row" style="margin-top:18px"><span class="note">Mức bất thường và NEWS2 chỉ để tham khảo, không thay thế đánh giá lâm sàng.</span><button class="ghost'+(armed===p.id?' arm':'')+'" data-dp="'+p.id+'">'+(armed===p.id?'Xóa hồ sơ?':'Xóa hồ sơ')+'</button></div>'+'<p class="cr">© 2026 Bác sỹ Thân Lê Thắng · Hồ sơ theo dõi bệnh nhân<span class="ver"> · bản iPhone 1.5</span></p>';
   $('app').innerHTML=h;if(tab==='o'&&ochart)chart();if(tab==='m'){if(vchart)chart();nPrev();bmiPrev()}if(tab==='i')iUpdate();if(tab==='v'){vpv();loadThumbs()}}
 function mTab(p){
   return '<h2>Ghi chỉ số mới</h2><form class="box" id="fm"><div class="full"><label for="md">Thời điểm đo</label><input id="md" type="datetime-local" required data-auto="1" value="'+nowL()+'"></div>'
@@ -390,6 +390,50 @@ function cdRead(d){var o=[],n=+(($('dhn')||{}).value||0);for(var i=0;i<n;i++){va
 function cdLines(t,d){return String(t||'').split('\n').map(function(l){return l.trim()}).filter(Boolean).map(function(l){var a=l.split('|').map(function(x){return x.trim()});
   if(a.length<2)return {id:uid(),d:d,l:hlOf(l),b:'',k:l.slice(0,1000),m:'',im:[]};
   return {id:uid(),d:d,l:hlOf(a[0]+' '+a[1]),b:(a[1]||'').slice(0,80),k:a.slice(2).join(' | ').slice(0,1000)||'',m:'',im:[]}}).filter(function(x){return x.k||x.b})}
+// PDF files: pdf.js from jsDelivr, pinned; loading the worker script first makes pdf.js run it on the page itself
+var PDFV='https://cdn.jsdelivr.net/npm/pdfjs-dist@3.11.174/build/',PDFSRI={'pdf.worker.min.js':'sha384-SnzOobpRMLXZ52iJvZm/C0fYw0OQemTXzTjIsdsfMcrCtCEe9qgzxTd3RSklO5x2','pdf.min.js':'sha384-/1qUCSGwTur9vjf/z9lmu/eCUYbpOTgSjmpbMQZ1/CtX2v/WcAIKqRv+U1DUCG6e'};
+var PDFNOTE='\n\nKhông có ảnh: dưới đây là chữ trích từ một tệp PDF kết quả khám, thông tin cá nhân đã được che. Phiếu có thể gồm nhiều phần (khám, chẩn đoán, lời dặn, xét nghiệm, chẩn đoán hình ảnh, thăm dò chức năng, nội soi): trích đủ mọi phần.\n---\n';
+function isPdf(f){return !!f&&(f.type==='application/pdf'||/\.pdf$/i.test(f.name||''))}
+function pdfBtn(){return '<label class="ghost lb" style="margin-top:8px">Chọn tệp PDF kết quả<input id="sp" type="file" accept="application/pdf,.pdf" hidden></label>'}
+function loadPdfJs(){if(window.pdfjsLib&&window.pdfjsWorker)return Promise.resolve();
+  var one=function(n){return new Promise(function(res,rej){var e=document.createElement('script');e.src=PDFV+n;e.integrity=PDFSRI[n];e.crossOrigin='anonymous';e.onload=res;e.onerror=function(){rej({net:1})};document.head.appendChild(e)})};
+  return one('pdf.worker.min.js').then(function(){return one('pdf.min.js')})}
+// PDF text back into rows: pieces on one baseline join into a segment; a segment wrapped onto the next line at the same x
+// joins its cell; cells whose heights overlap are one table row, read left to right (keeps "name | value | range" and
+// "test | Kết quả: ..." together even when a cell wraps onto several lines)
+function pdfLines(items){
+  var it=items.filter(function(i){return i.str&&i.str.trim()}).map(function(i){return {x:i.transform[4],y:i.transform[5],h:Math.abs(i.transform[3])||i.height||10,w:i.width||0,s:i.str}});
+  it.sort(function(a,b){return b.y-a.y||a.x-b.x});
+  var sg=[],cl=[],rw=[];
+  it.forEach(function(i){var g=null;for(var k=sg.length-1;k>=0&&k>=sg.length-30;k--){var q=sg[k];if(Math.abs(q.y-i.y)<=2&&i.x>=q.x-1&&i.x-q.x2<Math.max(12,i.h)){g=q;break}}
+    if(g){g.s+=(i.x-g.x2>1&&!/\s$/.test(g.s)?' ':'')+i.s;g.x2=Math.max(g.x2,i.x+i.w)}else sg.push({x:i.x,x2:i.x+i.w,y:i.y,h:i.h,s:i.s})});
+  sg.forEach(function(g){var c=null;if(!/^\s*([-+•*]|\d+[.)]\s)/.test(g.s))for(var k=cl.length-1;k>=0;k--){var q=cl[k];if(Math.abs(q.x-g.x)<=3&&q.yb-g.y>0&&q.yb-g.y<=g.h*1.3){c=q;break}}
+    if(c){c.s+=' '+g.s;c.yb=g.y}else cl.push({x:g.x,yt:g.y,yb:g.y,s:g.s})});
+  cl.sort(function(a,b){return b.yt-a.yt}).forEach(function(c){var r=null;for(var k=rw.length-1;k>=0&&k>=rw.length-4;k--){var q=rw[k];if(c.yt>=q.yb-2&&c.yb<=q.yt+2){r=q;break}}
+    if(r){r.c.push(c);r.yt=Math.max(r.yt,c.yt);r.yb=Math.min(r.yb,c.yb)}else rw.push({yt:c.yt,yb:c.yb,c:[c]})});
+  return rw.map(function(r){return r.c.sort(function(a,b){return a.x-b.x}).map(function(c){return c.s}).join(' ').replace(/\s+/g,' ').trim()})}
+async function pdfRead(file,maxImg){
+  await loadPdfJs();
+  var doc=await pdfjsLib.getDocument({data:new Uint8Array(await file.arrayBuffer()),isEvalSupported:false,disableFontFace:true}).promise,n=doc.numPages,lines=[],imgs=[];
+  for(var i=1;i<=Math.min(n,40);i++){var pg=await doc.getPage(i),tc=await pg.getTextContent();
+    pdfLines(tc.items).forEach(function(l){lines.push(l)});
+    if(i<=maxImg){var v1=pg.getViewport({scale:1}),vp=pg.getViewport({scale:Math.min(2,1400/v1.width)}),c=document.createElement('canvas');
+      c.width=Math.round(vp.width);c.height=Math.round(vp.height);var g=c.getContext('2d');g.fillStyle='#fff';g.fillRect(0,0,c.width,c.height);
+      await pg.render({canvasContext:g,viewport:vp}).promise;imgs.push(c.toDataURL('image/jpeg',.72))}
+    pg.cleanup()}
+  doc.destroy();return {n:n,text:lines.join('\n'),imgs:imgs}}
+function pdfHasText(P){return P.text.replace(/\s/g,'').length>=120}
+// mask what identifies the person before the text leaves the device: each labelled field (name, address, insurance,
+// record codes, phone) is masked up to the next label on its line; a line that opens with such a label is masked whole;
+// phone and insurance numbers are masked wherever they stand
+var PIDL='h[ọo]\\s*(?:v[àa]\\s*)?t[êe]n|t[êe]n\\s*(?:b[ệe]nh\\s*nh[âa]n|ng[ưu][ờo]i\\s*b[ệe]nh)|đ[ịi]a\\s*ch[ỉi]|qu[êe]\\s*qu[áa]n|n[ơo]i\\s*[ởo]|email|bhyt|s[ốo]\\s*th[ẻe]|m[ãa]\\s*(?:h[ồo]\\s*s[ơo]|nb|bn|b[ệe]nh\\s*nh[âa]n|ng[ưu][ờo]i\\s*b[ệe]nh|y\\s*t[ếe]|bhyt)|cccd|cmnd|căn\\s*cước|sđt(?:\\s*li[êe]n\\s*h[ệe])?|s[ốo]\\s*đi[ệe]n\\s*tho[ạa]i|đi[ệe]n\\s*tho[ạa]i',
+  PIDF=new RegExp('('+PIDL+')\\s*[:：]\\s*.*?(?=\\s+(?:n[ăa]m\\s*sinh|gi[ớo]i\\s*t[íi]nh|tu[ổo]i|ph[òo]ng\\s*kh[áa]m|ng[àa]y\\s*kh[áa]m|'+PIDL+')\\s*[:：]|$)','gi'),
+  PIDS=new RegExp('^\\s*(?:'+PIDL+')','i');
+function pdfRedact(t){return String(t||'').split('\n').map(function(l){
+  if(PIDS.test(l))return '[đã che thông tin cá nhân]';
+  return l.replace(PIDF,'$1: [đã che]').replace(/\b[A-Z]{2}\d{13}\b/g,'[số BHYT]').replace(/(\+?84|\b0)\d[\d .]{7,12}\d\b/g,'[số điện thoại]')}).join('\n')}
+function dataBlob(u){var b=atob(u.split(',')[1]),a=new Uint8Array(b.length);for(var i=0;i<b.length;i++)a[i]=b.charCodeAt(i);return new Blob([a],{type:'image/jpeg'})}
+function pdfErr(e){return e&&e.net?'Không tải được bộ đọc PDF. Kiểm tra mạng rồi thử lại.':e&&e.name==='PasswordException'?'Tệp PDF này có mật khẩu, app chưa mở được.':'Không đọc được tệp PDF này.'}
 var LU=/(mmol\/l|mg\/dl|g\/dl|g\/l|iu\/l|u\/l|µmol\/l|umol\/l|pmol\/l|nmol\/l|mg\/l|ng\/ml|pg\/ml|tb\/l|t\/l|fl|%)/i;
 var DRUG=/(\d\s*(mg|mcg|µg|g|ml|iu|ui)\b|viên|ống|gói|lọ|chai|tuýp|uống|tiêm)/i;
 var DGRP=[[/insulin|lantus|levemir|tresiba|toujeo|novorapid|humalog|apidra|humulin|mixtard|insulatard|novomix|basaglar|ryzodeg/i,'in'],[/metformin|glucophage|gliclazid|diamicron|glimepirid|amaryl|sitagliptin|januvia|vildagliptin|galvus|empagliflozin|jardiance|dapagliflozin|forxiga|pioglitazon|linagliptin|trajenta|acarbose/i,'dm'],[/amlodipin|losartan|telmisartan|micardis|perindopril|coversyl|valsartan|bisoprolol|concor|nifedipin|enalapril|captopril|candesartan|irbesartan|lisinopril|hydrochlorothiazid|indapamid|carvedilol|metoprolol|lercanidipin|olmesartan|felodipin/i,'ha']];
@@ -438,14 +482,22 @@ function parseOcr(t){
   o.lab=lab.join('\n');o.tx=tx.join('\n');o.md=tx.map(drugLine).filter(Boolean).join('\n');
   var re=/(^|[^\d\/])(\d{2,3})\s*\/\s*(\d{2,3})(?![\d\/])/g,b;
   while((b=re.exec(t))){var sy=+b[2],di=+b[3];if(sy>=70&&sy<=260&&di>=40&&di<=150&&sy>di){o.sys=sy;o.dia=di;break}}
-  var h=t.match(/m[ạa]ch\D{0,10}(\d{2,3})/i);if(h&&+h[1]>=30&&+h[1]<=220)o.hr=+h[1];
+  var h=t.match(/m[ạa]ch[^\d\n]{0,20}(\d{2,3})/i);if(h&&+h[1]>=30&&+h[1]<=220)o.hr=+h[1];
   var tp=t.match(/(3[5-9]|4[0-2])\s*[.,]\s*(\d)\s*(?:°|độ|oc|c\b)/i);if(tp)o.t=parseFloat(tp[1]+'.'+tp[2]);
   var sp=t.match(/spo\s*2?\D{0,8}(\d{2,3})/i);if(sp&&+sp[1]>=50&&+sp[1]<=100)o.spo2=+sp[1];
   var wt=t.match(/c[âa]n\s*n[ặa]ng\D{0,8}(\d{2,3}(?:[.,]\d)?)/i);if(wt){var wv=parseFloat(wt[1].replace(',','.'));if(wv>=20&&wv<=250)o.w=wv}
-  // imaging or function test paper: a technique word and a "Kết luận" part
-  var hk=t.match(/(x[\s-]*quang|si[êe]u\s*[âa]m|c[ắa]t\s*l[ớo]p|\bCT\b|\bMRI\b|c[ộo]ng\s*h[ưu][ởo]ng\s*t[ừu]|đi[ệe]n\s*t[âa]m\s*đ[ồo]|đi[ệe]n\s*tim|\bECG\b|n[ộo]i\s*soi|đi[ệe]n\s*n[ãa]o)/i),kl=t.match(/k[ếe]t\s*lu[ậa]n\s*[:;.]?\s*([\s\S]{0,800})/i);
-  if(hk&&kl&&typeof hlOf==='function'){var kt=kl[1].split(/\n\s*\n|b[áa]c\s*s[ĩiỹy]|ng[àa]y\s*\d{1,2}\s*th[áa]ng/i)[0].replace(/\s*\n\s*/g,' ').trim();
-    o.cd=[{l:hlOf(hk[1]),b:'',k:kt.slice(0,1000),m:''}]}
+  // imaging, ECG, endoscopy: a line naming the technique, then "Kết quả:" or "Kết luận:" on it or within 3 lines
+  var cdl=[],L=t.split('\n'),TK=/(x[\s-]*quang|si[êe]u\s*[âa]m|c[ắa]t\s*l[ớo]p|\bCT\b|\bMRI\b|c[ộo]ng\s*h[ưu][ởo]ng\s*t[ừu]|đi[ệe]n\s*t[âa]m\s*đ[ồo]|đi[ệe]n\s*tim|\bECG\b|n[ộo]i\s*soi|đi[ệe]n\s*n[ãa]o)/i,KR=/k[ếe]t\s*(qu[ảa]|lu[ậa]n)\s*[:;.]\s*(.*)$/i,
+    STOP=/^(\d+\s|\d+\.|\d+\/\d+\s*$|qu[ýy]\s|l[ưu]u\s*[ýy]|ng[ưu][ờo]i\s*b[ệe]nh|b[áa]c\s*s[ĩiỹy]|ng[àa]y\s*\d)|k[ếe]t\s*(qu[ảa]|lu[ậa]n)/i;
+  if(typeof hlOf==='function')for(var li=0;li<L.length;li++){if(!TK.test(L[li])||/ch[ỉi]\s*đ[ịi]nh|h[ẹe]n\s|g[âa]y\s*(m[êe]|ng[ủu])/i.test(L[li]))continue;
+    for(var lj=li;lj<Math.min(L.length,li+4);lj++){if(lj>li&&(TK.test(L[lj])||/^\d+\s/.test(L[lj].trim())))break;var km=L[lj].match(KR);if(!km)continue;var kt=[km[2]];
+      for(var lk=lj+1;lk<Math.min(L.length,lj+6);lk++){var nl=L[lk].trim();if(!nl||TK.test(nl)||STOP.test(nl))break;kt.push(nl)}
+      cdl.push({l:hlOf(L[li]),b:L[li].replace(KR,'').replace(/^\s*\d+[.)]?\s*/,'').trim().slice(0,80),k:kt.join(' ').replace(/\s+/g,' ').trim().slice(0,1000),m:''});li=lj;break}}
+  if(!cdl.length){var hk=t.match(TK),kl=t.match(/k[ếe]t\s*lu[ậa]n\s*[:;.]?\s*([\s\S]{0,800})/i);
+    if(hk&&kl&&typeof hlOf==='function'&&kl.index>hk.index&&kl.index-hk.index<400)cdl.push({l:hlOf(hk[1]),b:'',k:kl[1].split(/\n\s*\n|b[áa]c\s*s[ĩiỹy]|ng[àa]y\s*\d{1,2}\s*th[áa]ng/i)[0].replace(/\s*\n\s*/g,' ').trim().slice(0,1000),m:''})}
+  if(cdl.length)o.cd=cdl;
+  // the doctor's advice
+  var ld=t.match(/l[ờo]i\s*d[ặa]n\s*[:;]?\s*([\s\S]{0,900}?)(?=\n\s*(?:-\s*)?(?:k[ếe]t\s*lu[ậa]n|ch[ẩa]n\s*đo[áa]n|ti[ềe]n\s*s[ửu])|\n\s*\d+\.\s|$)/i);if(ld&&ld[1].trim())o.nx=ld[1].replace(/\s*\n\s*/g,' ').trim().slice(0,1500);
   return o}
 function loadOcr(){return new Promise(function(res,rej){if(window.Tesseract)return res();
   var e=document.createElement('script');e.src='https://cdn.jsdelivr.net/npm/tesseract.js@5.1.1/dist/tesseract.min.js';e.integrity='sha384-GJqSu7vueQ9qN0E9yLPb3Wtpd7OrgK8KmYzC8T1IysG1bcvxvIO4qtYR/D3A991F';e.crossOrigin='anonymous';e.onload=res;e.onerror=function(){rej({net:1})};document.head.appendChild(e)})}
@@ -465,6 +517,7 @@ async function prep(file){
       v=y[yy*W+x]*cnt<=sum*0.85?0:255;i=4*(yy*W+x);d[i]=d[i+1]=d[i+2]=v;d[i+3]=255}}
   g.putImageData(im,0,0);return c}
 async function runOcr(file){
+  if(isPdf(file))return runPdfOcr(file);
   if(!file||!cur)return;
   busy=true;scanErr='';scanOk='';draft=null;render();
   try{
@@ -476,19 +529,32 @@ async function runOcr(file){
     draft=parseOcr(r.data.text||'');draft.pid=cur;try{draft.img=await shrink(file)}catch(e2){}
   }catch(e){scanErr=(e&&e.net)||navigator.onLine===false?'Không tải được bộ đọc chữ. Lần đầu dùng cần có mạng.':'Không đọc được ảnh này. Thử ảnh rõ hơn, đủ sáng, chụp thẳng góc.'}
   busy=false;render()}
+async function runPdfOcr(file){
+  if(!file||!cur)return;
+  busy=true;scanErr='';scanOk='';draft=null;render();var e0=$('ocrp');if(e0)e0.textContent='Đang mở tệp PDF...';
+  try{
+    var P=await pdfRead(file,6),t=P.text;
+    if(!pdfHasText(P)){
+      await loadOcr();
+      var w=await Tesseract.createWorker('vie+eng',1,{logger:function(m){var e=$('ocrp');if(e&&m.status==='recognizing text')e.textContent='Đang đọc chữ: '+Math.round(m.progress*100)+'%'}});
+      t='';for(var i=0;i<Math.min(P.imgs.length,4);i++){var e1=$('ocrp');if(e1)e1.textContent='Đang đọc trang '+(i+1)+'...';var r=await w.recognize(P.imgs[i]);t+=(r.data.text||'')+'\n'}
+      await w.terminate()}
+    draft=parseOcr(t);draft.pid=cur;draft.imgs=P.imgs;draft.img=P.imgs[0]||null;draft.raw=t
+  }catch(e){scanErr=e&&(e.net||e.name==='PasswordException')?pdfErr(e):'Không đọc được tệp PDF này.'}
+  busy=false;render()}
 
-var CLP='Đây là ảnh một tờ đơn thuốc, phiếu kết quả xét nghiệm, phiếu chẩn đoán hình ảnh (X-quang, CT, MRI, siêu âm), điện tim, nội soi hoặc giấy tờ khám bệnh bằng tiếng Việt. Chỉ trích những gì nhìn thấy rõ trong ảnh, không đoán, không suy diễn. Chỗ nào không rõ hoặc không có thì để null. KHÔNG đưa họ tên, địa chỉ, số điện thoại hay mã định danh của bệnh nhân vào kết quả. Trả về duy nhất một JSON đúng dạng: {"ngay":"YYYY-MM-DD hoặc null","chan_doan":"chuỗi hoặc null","dieu_tri":"chuỗi hoặc null","xet_nghiem":[{"ten":"chuỗi","kq":"chuỗi","dv":"chuỗi hoặc null","tc":"chuỗi hoặc null","bt":true/false/null}],"thuoc":[{"ten":"chuỗi","ham_luong":"chuỗi hoặc null","lieu":"chuỗi hoặc null","ui":số hoặc null,"nhom":"dm/ha/in/kh","buoi":["s","tr","c","t"],"truoc_sau":"tr/sa/ca hoặc null","so_ngay":số hoặc null}],"cdha":[{"loai":"X-quang/CT/MRI/Siêu âm/Điện tim/Nội soi/Điện não/Đo loãng xương/Khác","vung":"chuỗi hoặc null","ket_luan":"chuỗi hoặc null","mo_ta":"chuỗi hoặc null"}],"chi_so":{"sys":số hoặc null,"dia":số hoặc null,"hr":số hoặc null,"t":số hoặc null,"spo2":số hoặc null,"g":số hoặc null,"ctx":"f/p/r hoặc null","w":số hoặc null}}. Giải thích: dieu_tri là mỗi thuốc một dòng gồm tên thuốc, hàm lượng, liều dùng, số ngày nếu có. tc là khoảng tham chiếu ghi trên phiếu. bt là true nếu kết quả nằm ngoài khoảng tham chiếu hoặc phiếu đánh dấu cao hoặc thấp. chi_so là các chỉ số sinh tồn ghi trên giấy (huyết áp, mạch, nhiệt độ, SpO2). g là đường huyết đổi sang mmol/L (nếu ghi mg/dL thì chia 18, làm tròn 1 chữ số thập phân). w là cân nặng (kg) nếu giấy có ghi. ctx là f nếu đường huyết lúc đói, p nếu sau ăn 2 giờ, r nếu không rõ. thuoc là các thuốc kê trong đơn: nhom là dm nếu thuốc đái tháo đường uống, ha nếu thuốc huyết áp, in nếu insulin tiêm, kh nếu khác. buoi là các buổi dùng trong ngày (s sáng, tr trưa, c chiều, t tối) suy ra từ cách dùng ghi trên đơn, mảng rỗng nếu không rõ. ui là liều insulin mỗi lần tiêm tính theo đơn vị UI (chỉ cho insulin). lieu là liều mỗi lần cho thuốc không phải insulin, ví dụ 1 viên. truoc_sau là tr nếu trước ăn, sa nếu sau ăn, ca nếu cùng bữa ăn. so_ngay là số ngày dùng ghi trên đơn. cdha là kết quả chẩn đoán hình ảnh và thăm dò chức năng: loai là loại kỹ thuật; vung là bộ phận hoặc vùng được chụp, siêu âm hay đo (ví dụ ngực thẳng, ổ bụng, tim); ket_luan chép đúng phần kết luận trên phiếu; mo_ta là phần mô tả, rút gọn nếu quá dài. Mỗi kết quả một phần tử, mảng rỗng nếu không có. Phiếu chẩn đoán hình ảnh, điện tim thì xet_nghiem là mảng rỗng, và không đưa tần số tim đọc trên điện tim vào chi_so. Trả lời bằng đúng một khối mã json, không viết thêm gì khác.';
+var CLP='Đây là ảnh một tờ đơn thuốc, phiếu kết quả xét nghiệm, phiếu chẩn đoán hình ảnh (X-quang, CT, MRI, siêu âm), điện tim, nội soi hoặc giấy tờ khám bệnh bằng tiếng Việt. Chỉ trích những gì nhìn thấy rõ trong ảnh, không đoán, không suy diễn. Chỗ nào không rõ hoặc không có thì để null. KHÔNG đưa họ tên, địa chỉ, số điện thoại hay mã định danh của bệnh nhân vào kết quả. Trả về duy nhất một JSON đúng dạng: {"ngay":"YYYY-MM-DD hoặc null","chan_doan":"chuỗi hoặc null","dieu_tri":"chuỗi hoặc null","dan_do":"chuỗi hoặc null","xet_nghiem":[{"ten":"chuỗi","kq":"chuỗi","dv":"chuỗi hoặc null","tc":"chuỗi hoặc null","bt":true/false/null}],"thuoc":[{"ten":"chuỗi","ham_luong":"chuỗi hoặc null","lieu":"chuỗi hoặc null","ui":số hoặc null,"nhom":"dm/ha/in/kh","buoi":["s","tr","c","t"],"truoc_sau":"tr/sa/ca hoặc null","so_ngay":số hoặc null}],"cdha":[{"loai":"X-quang/CT/MRI/Siêu âm/Điện tim/Nội soi/Điện não/Đo loãng xương/Khác","vung":"chuỗi hoặc null","ket_luan":"chuỗi hoặc null","mo_ta":"chuỗi hoặc null"}],"chi_so":{"sys":số hoặc null,"dia":số hoặc null,"hr":số hoặc null,"t":số hoặc null,"spo2":số hoặc null,"g":số hoặc null,"ctx":"f/p/r hoặc null","w":số hoặc null}}. Giải thích: dan_do là lời dặn, nhận xét của bác sĩ ghi trên giấy (chế độ ăn, hẹn khám lại), rút gọn nếu dài. dieu_tri là mỗi thuốc một dòng gồm tên thuốc, hàm lượng, liều dùng, số ngày nếu có. tc là khoảng tham chiếu ghi trên phiếu. bt là true nếu kết quả nằm ngoài khoảng tham chiếu hoặc phiếu đánh dấu cao hoặc thấp. chi_so là các chỉ số sinh tồn ghi trên giấy (huyết áp, mạch, nhiệt độ, SpO2). g là đường huyết đổi sang mmol/L (nếu ghi mg/dL thì chia 18, làm tròn 1 chữ số thập phân). w là cân nặng (kg) nếu giấy có ghi. ctx là f nếu đường huyết lúc đói, p nếu sau ăn 2 giờ, r nếu không rõ. thuoc là các thuốc kê trong đơn: nhom là dm nếu thuốc đái tháo đường uống, ha nếu thuốc huyết áp, in nếu insulin tiêm, kh nếu khác. buoi là các buổi dùng trong ngày (s sáng, tr trưa, c chiều, t tối) suy ra từ cách dùng ghi trên đơn, mảng rỗng nếu không rõ. ui là liều insulin mỗi lần tiêm tính theo đơn vị UI (chỉ cho insulin). lieu là liều mỗi lần cho thuốc không phải insulin, ví dụ 1 viên. truoc_sau là tr nếu trước ăn, sa nếu sau ăn, ca nếu cùng bữa ăn. so_ngay là số ngày dùng ghi trên đơn. cdha là kết quả chẩn đoán hình ảnh và thăm dò chức năng: loai là loại kỹ thuật; vung là bộ phận hoặc vùng được chụp, siêu âm hay đo (ví dụ ngực thẳng, ổ bụng, tim); ket_luan chép đúng phần kết luận trên phiếu; mo_ta là phần mô tả, rút gọn nếu quá dài. Mỗi kết quả một phần tử, mảng rỗng nếu không có. Phiếu chẩn đoán hình ảnh, điện tim thì xet_nghiem là mảng rỗng, và không đưa tần số tim đọc trên điện tim vào chi_so. Trả lời bằng đúng một khối mã json, không viết thêm gì khác.';
 var SCM='may',clw=null,clMan=false;try{SCM=localStorage.getItem('bn-scm')==='cl'?'cl':'may'}catch(e){}
 function appCl(){return !!(window.HSBN&&HSBN.shareImage)}
 var WSH=null;function webCl(){if(WSH===null){WSH=false;try{WSH=!!(navigator.share&&navigator.canShare&&navigator.canShare({files:[new File(['x'],'a.jpg',{type:'image/jpeg'})]}))}catch(e){}}return WSH}
 function canCl(){return appCl()||webCl()}
 function dataFile(u,name){var b=atob(u.split(',')[1]),a=new Uint8Array(b.length);for(var i=0;i<b.length;i++)a[i]=b.charCodeAt(i);return new File([a],name,{type:'image/jpeg'})}
-function copyP(){try{return navigator.clipboard.writeText(CLP)}catch(e){return Promise.reject(e)}}
+function copyP(){var t=clw&&clw.txt||CLP;if(window.HSBN&&HSBN.copy){try{HSBN.copy(t);return Promise.resolve()}catch(e){}}try{return navigator.clipboard.writeText(t)}catch(e){return Promise.reject(e)}}
 function mdFromAi(a){return (Array.isArray(a)?a:[]).map(function(x){x=x||{};var g=['dm','ha','in','kh'].indexOf(x.nhom)>=0?x.nhom:'kh';
   return [x.ten,x.ham_luong,g==='in'?x.ui:x.lieu,g,(Array.isArray(x.buoi)?x.buoi:[]).join(','),x.truoc_sau,x.so_ngay].map(function(v){return v==null?'':String(v)}).join(' | ')}).filter(function(l){return l.charAt(0)!==' '}).join('\n')}
 function norm(r){r=r||{};var c=r.chi_so||{};
   var lab=(Array.isArray(r.xet_nghiem)?r.xet_nghiem:[]).map(function(i){i=i||{};return [i.ten,i.kq,i.dv,i.tc,i.bt?'!':''].map(function(s){return s==null?'':String(s)}).join(' | ')}).join('\n');
-  return {pid:cur,d:/^\d{4}-\d\d-\d\d$/.test(r.ngay||'')?r.ngay:nowL().slice(0,10),dx:r.chan_doan||'',tx:r.dieu_tri||'',lab:lab,sys:nn(c.sys),dia:nn(c.dia),hr:nn(c.hr),t:nn(c.t),spo2:nn(c.spo2),g:nn(c.g),w:nn(c.w),ctx:['f','p','r'].indexOf(c.ctx)>=0?c.ctx:'r',md:mdFromAi(r.thuoc),cd:(typeof cdFromAi==='function'?cdFromAi(r.cdha):[])}}
+  return {pid:cur,d:/^\d{4}-\d\d-\d\d$/.test(r.ngay||'')?r.ngay:nowL().slice(0,10),dx:r.chan_doan||'',tx:r.dieu_tri||'',nx:r.dan_do||'',lab:lab,sys:nn(c.sys),dia:nn(c.dia),hr:nn(c.hr),t:nn(c.t),spo2:nn(c.spo2),g:nn(c.g),w:nn(c.w),ctx:['f','p','r'].indexOf(c.ctx)>=0?c.ctx:'r',md:mdFromAi(r.thuoc),cd:(typeof cdFromAi==='function'?cdFromAi(r.cdha):[])}}
 function clJson(t){var m=t.match(/```(?:json)?\s*([\s\S]*?)```/i);if(m)t=m[1];
   var a=t.indexOf('{'),b=t.lastIndexOf('}');if(a<0||b<=a)return null;
   var j=t.slice(a,b+1),r=null;try{r=JSON.parse(j)}catch(e){try{r=JSON.parse(j.replace(/,\s*([}\]])/g,'$1'))}catch(e2){return null}}
@@ -500,8 +566,13 @@ function clFill(t){scanErr='';scanOk='';t=String(t||'').trim();
   var r=clJson(t);
   if(!r){clMan=true;scanErr='Không đọc được nội dung vừa dán. Hãy chép đúng khung câu trả lời của Claude (có dấu { ở đầu), hoặc dán vào ô bên dưới.';render();return}
   draft=norm(r);draft.src='cl';draft.raw=[draft.dx,draft.tx,draft.lab].filter(Boolean).join('\n');
-  if(clw&&clw.pid===cur)draft.img=clw.img;clw=null;clMan=false;render()}
+  if(clw&&clw.pid===cur){draft.img=clw.img;if(clw.imgs)draft.imgs=clw.imgs}clw=null;clMan=false;render()}
 function clShare(){if(!clw)return;
+  if(clw.txt){var tx=clw.txt;
+    if(!appCl()){try{navigator.clipboard.writeText(tx).catch(function(){})}catch(e){}navigator.share({text:tx}).catch(function(er){if(er&&er.name==='AbortError')return;scanErr='Không mở được bảng chia sẻ. Bấm Chép nội dung, tự mở Claude, dán vào ô chat rồi gửi.';render()});return}
+    try{HSBN.copy(tx)}catch(e){}
+    window.__hsbnShared=function(r){window.__hsbnShared=null;if(r==='none'){scanErr='Không mở được ứng dụng Claude. Hãy cài và đăng nhập ứng dụng Claude rồi bấm Gửi lại.';render()}};
+    try{if(HSBN.shareText)HSBN.shareText(tx);else HSBN.shareImage(clw.img.split(',')[1],tx)}catch(e){scanErr='Không gửi được. Thử lại.';render()}return}
   if(!appCl()){var f;try{f=dataFile(clw.img,'anh-giay-to.jpg')}catch(e){scanErr='Không chuẩn bị được ảnh. Chọn lại ảnh.';render();return}
     copyP().catch(function(){});
     navigator.share({files:[f],text:CLP}).catch(function(er){if(er&&er.name==='AbortError')return;scanErr='Không mở được bảng chia sẻ. Bấm Chép câu lệnh, tự mở Claude, gửi ảnh kèm câu lệnh.';render()});return}
@@ -509,31 +580,38 @@ function clShare(){if(!clw)return;
   window.__hsbnShared=function(r){window.__hsbnShared=null;if(r==='none'){scanErr='Không mở được ứng dụng Claude. Hãy cài và đăng nhập ứng dụng Claude rồi bấm Gửi lại.';render()}};
   try{HSBN.shareImage(clw.img.split(',')[1],CLP)}catch(e){scanErr='Không gửi được ảnh. Thử lại.';render()}}
 async function sendCl(file){if(!file||!cur)return;scanErr='';scanOk='';draft=null;clMan=false;
+  if(isPdf(file)){busy=true;render();var P;try{P=await pdfRead(file,6)}catch(e){busy=false;scanErr=pdfErr(e);render();return}busy=false;
+    if(!P.imgs.length){scanErr='Không đọc được tệp PDF này.';render();return}
+    clw={pid:cur,img:P.imgs[0],imgs:P.imgs,txt:pdfHasText(P)?CLP+PDFNOTE+pdfRedact(P.text).slice(0,30000):null,pdf:P.n};render();if(appCl())clShare();return}
   var u;try{u=await shrink(file)}catch(e){scanErr='Không đọc được ảnh này. Thử ảnh JPG hoặc PNG khác.';render();return}
   clw={pid:cur,img:u};render();if(appCl())clShare()}
 function scmSeg(){return '<div class="seg" role="group" aria-label="Cách đọc ảnh" style="margin-top:8px">'
   +[['may','Đọc trên máy'],['cl','Nhờ Claude đọc']].map(function(o){return '<button data-scm="'+o[0]+'" aria-pressed="'+(SCM===o[0])+'">'+o[1]+'</button>'}).join('')+'</div>'}
 function clBody(){var h='';
-  if(clw&&clw.pid===cur&&!appCl())h+='<div class="m" style="margin:8px 0">Ảnh đã sẵn sàng. Bấm Mở trong Claude rồi chọn Claude trong bảng chia sẻ (không thấy thì vuốt hàng ứng dụng sang trái hoặc bấm Thêm). Câu lệnh được chép sẵn: giữ ngón tay vào ô chat, chọn Dán rồi gửi. Khi Claude trả lời xong, bấm Chép ở khung câu trả lời, quay lại đây và bấm Dán kết quả.</div>'
+  if(clw&&clw.pid===cur&&clw.txt)h+='<div class="m" style="margin:8px 0">Đã lấy chữ trong tệp PDF ('+clw.pdf+' trang), họ tên, địa chỉ, số BHYT, mã hồ sơ, số điện thoại đã được che. '+(appCl()?'Nội dung đã gửi sang ứng dụng Claude và được chép sẵn':'Bấm Mở trong Claude rồi chọn Claude trong bảng chia sẻ; nội dung cũng được chép sẵn')+': nếu ô chat còn trống, giữ ngón tay vào ô chat, chọn Dán rồi gửi. Khi Claude trả lời xong, bấm Chép ở khung câu trả lời, quay lại đây và bấm Dán kết quả.</div>'
+    +'<div class="row" style="gap:8px"><button class="add lb" data-clp="1">Dán kết quả</button><button class="ghost" data-clre="1" style="flex:1;min-height:46px">'+(appCl()?'Gửi lại':'Mở trong Claude')+'</button></div>'
+    +'<div class="row" style="gap:8px;margin-top:8px"><button class="ghost" data-clcp="1" style="flex:1;min-height:46px">Chép nội dung</button><button class="ghost" data-clx="1" style="flex:1;min-height:46px">Bỏ tệp này</button></div>';
+  else if(clw&&clw.pid===cur&&!appCl())h+='<div class="m" style="margin:8px 0">Ảnh đã sẵn sàng. Bấm Mở trong Claude rồi chọn Claude trong bảng chia sẻ (không thấy thì vuốt hàng ứng dụng sang trái hoặc bấm Thêm). Câu lệnh được chép sẵn: giữ ngón tay vào ô chat, chọn Dán rồi gửi. Khi Claude trả lời xong, bấm Chép ở khung câu trả lời, quay lại đây và bấm Dán kết quả.</div>'
     +'<div class="row" style="gap:8px"><button class="add lb" data-clre="1">Mở trong Claude</button><button class="ghost" data-clcp="1" style="flex:1;min-height:46px">Chép câu lệnh</button></div>'
     +'<div class="row" style="gap:8px;margin-top:8px"><button class="add lb" data-clp="1">Dán kết quả</button><button class="ghost" data-clx="1" style="flex:1;min-height:46px">Bỏ ảnh này</button></div>';
   else if(clw&&clw.pid===cur)h+='<div class="m" style="margin:8px 0">Đã mở ảnh trong ứng dụng Claude, câu lệnh đã được chép sẵn. Nếu ô chat còn trống, giữ ngón tay vào ô chat, chọn Dán rồi gửi. Khi Claude trả lời xong, bấm Chép ở khung câu trả lời, quay lại đây và bấm Dán kết quả.</div>'
     +'<div class="row" style="gap:8px"><button class="add lb" data-clp="1">Dán kết quả</button><button class="ghost" data-clre="1" style="flex:1;min-height:46px">Gửi lại</button></div>'
     +'<button class="ghost" data-clx="1" style="margin-top:8px">Bỏ ảnh này</button>';
   else h+='<div class="m" style="margin:8px 0">Ảnh sẽ được mở trong ứng dụng Claude kèm câu lệnh chép sẵn. Claude đọc xong, bạn chép câu trả lời rồi quay lại đây bấm Dán kết quả để tự điền.</div>'
-    +'<div class="row" style="gap:8px"><label class="add lb">Chụp ảnh<input id="sf" type="file" accept="image/*" capture="environment" hidden></label><label class="ghost lb">Chọn từ thư viện<input id="sg" type="file" accept="image/*" hidden></label></div>'
+    +'<div class="row" style="gap:8px"><label class="add lb">Chụp ảnh<input id="sf" type="file" accept="image/*" capture="environment" hidden></label><label class="ghost lb">Chọn từ thư viện<input id="sg" type="file" accept="image/*" hidden></label></div>'+pdfBtn()
     +'<button class="ghost" data-clp="1" style="margin-top:8px">Dán kết quả</button>';
   if(clMan)h+='<textarea id="clt" style="margin-top:8px;min-height:96px" maxlength="20000" placeholder="Dán câu trả lời của Claude vào đây" aria-label="Câu trả lời của Claude"></textarea><button class="add" data-clm="1" style="margin-top:6px">Điền từ nội dung dán</button>';
   if(scanOk)h+='<div class="okm">'+esc(scanOk)+'</div>';
   if(scanErr)h+='<div class="err">'+esc(scanErr)+'</div>';
   return h+'<div class="note" style="margin-top:10px">Cần cài và đăng nhập ứng dụng Claude trên máy này. Ảnh và câu trả lời nằm lại trong lịch sử trò chuyện Claude của bạn, có thể xóa cuộc trò chuyện đó sau khi dán xong.</div>'}
 function scanCard(){
-  var h='<div class="box sc"><b>Đọc chữ từ ảnh đơn thuốc, xét nghiệm, chẩn đoán hình ảnh</b>';
+  var h='<div class="box sc"><b>Đọc ảnh, tệp PDF đơn thuốc, kết quả khám</b>';
   if(busy)return h+'<div class="m" id="ocrp" style="margin-top:6px">Đang xử lý ảnh...</div></div>';
   if(draft&&draft.pid===cur){var d=draft;
     return h+'<div class="m" style="margin:4px 0 8px">'+(d.src==='cl'?'Claude cũng có thể đọc sai':'Máy đọc chữ có thể sai')+', nhất là số và liều thuốc. Đối chiếu với ảnh gốc, sửa rồi bấm Lưu. Ô để trống sẽ không được lưu.</div><div class="g2">'
     +'<div class="full"><label for="dd">Ngày trên giấy</label><input id="dd" type="date" value="'+esc(d.d)+'"></div>'
     +'<input class="full" id="ddx" placeholder="Chẩn đoán" maxlength="200" value="'+esc(d.dx)+'">'
+    +'<textarea class="full" id="dnx" placeholder="Nhận xét, lời dặn" maxlength="1500">'+esc(d.nx||'')+'</textarea>'
     +'<textarea class="full" id="dtx" placeholder="Thuốc, điều trị (mỗi thuốc một dòng)" maxlength="1500">'+esc(d.tx)+'</textarea>'
     +'<div class="full"><label for="dmd">Thuốc dùng hàng ngày, sẽ thêm vào tab Thuốc. Mỗi dòng: Tên | Hàm lượng | Liều (số UI nếu insulin) | Nhóm (dm đái tháo đường, ha huyết áp, in insulin, kh khác) | Buổi (s sáng, tr trưa, c chiều, t tối) | tr trước ăn, sa sau ăn, ca cùng bữa | Số ngày. Xóa dòng nếu không muốn thêm.</label><textarea id="dmd" style="min-height:96px" maxlength="3000">'+esc(d.md||'')+'</textarea></div>'
     +'<div class="full m" style="font-size:12px">Thuốc cũ không có trong đơn này sẽ không bị tự ngừng. Dùng nút Đối chiếu ở tab Thuốc để ngừng.</div>'
@@ -542,10 +620,10 @@ function scanCard(){
     +ni('dsy','HA tâm thu',d.sys)+ni('ddi','HA tâm trương',d.dia)+ni('dhr','Mạch',d.hr)+ni('dt','Nhiệt độ (°C)',d.t,.1)+ni('dso','SpO₂ (%)',d.spo2)+ni('dg','Đường huyết',d.g,.1)+ni('dw','Cân nặng (kg)',d.w,.1)
     +'<select id="dcx" class="full" aria-label="Thời điểm đo đường huyết"><option value="f"'+(d.ctx==='f'?' selected':'')+'>Đường huyết trước ăn (lúc đói)</option><option value="p"'+(d.ctx==='p'?' selected':'')+'>Đường huyết sau ăn 2 giờ</option><option value="r"'+(d.ctx==='r'?' selected':'')+'>Đường huyết bất kỳ</option></select>'
     +'<details class="full"><summary class="m">Toàn bộ văn bản đọc được</summary><textarea readonly style="margin-top:6px;min-height:120px" aria-label="Văn bản đọc được">'+esc(d.raw)+'</textarea><button type="button" class="ghost" data-dcopy="1" style="margin-top:6px">Chép tất cả vào ô Thuốc, điều trị</button></details>'
-    +(d.img?'<label class="full" style="display:flex;gap:8px;align-items:center;font-size:14px"><input type="checkbox" id="dkeep" checked style="width:auto;min-height:0">Lưu kèm ảnh gốc vào Lịch sử khám</label>':'')+'<button class="add" data-dsave="1">Lưu vào hồ sơ</button><button class="ghost" data-ddrop="1">Bỏ</button></div></div>'}
+    +(d.img||(d.imgs&&d.imgs.length)?'<label class="full" style="display:flex;gap:8px;align-items:center;font-size:14px"><input type="checkbox" id="dkeep" checked style="width:auto;min-height:0">Lưu kèm ảnh gốc vào Lịch sử khám'+(d.imgs&&d.imgs.length>1?' ('+d.imgs.length+' trang)':'')+'</label>':'')+'<button class="add" data-dsave="1">Lưu vào hồ sơ</button><button class="ghost" data-ddrop="1">Bỏ</button></div></div>'}
   if(canCl()){h+=scmSeg();if(SCM==='cl')return h+clBody()+'</div>'}
-  h+='<div class="m" style="margin:4px 0 8px">Chụp ảnh giấy in rõ chữ. App đọc chữ ngay trên máy rồi tự điền những gì nhận ra được. Chữ viết tay thường không đọc được.</div>'
-  +'<div class="row" style="gap:8px"><label class="add lb">Chụp ảnh<input id="sf" type="file" accept="image/*" capture="environment" hidden></label><label class="ghost lb">Chọn từ thư viện<input id="sg" type="file" accept="image/*" hidden></label></div>';
+  h+='<div class="m" style="margin:4px 0 8px">Chụp ảnh giấy in rõ chữ, hoặc chọn tệp PDF kết quả khám. App đọc chữ ngay trên máy rồi tự điền những gì nhận ra được. Chữ viết tay thường không đọc được.</div>'
+  +'<div class="row" style="gap:8px"><label class="add lb">Chụp ảnh<input id="sf" type="file" accept="image/*" capture="environment" hidden></label><label class="ghost lb">Chọn từ thư viện<input id="sg" type="file" accept="image/*" hidden></label></div>'+pdfBtn();
   if(scanOk)h+='<div class="okm">'+esc(scanOk)+'</div>';
   if(scanErr)h+='<div class="err">'+esc(scanErr)+'</div>';
   return h+'<div class="note" style="margin-top:10px">Lần đầu dùng cần có mạng để tải bộ đọc chữ tiếng Việt, những lần sau thường chạy được khi không có mạng. Ảnh không rời khỏi máy, và chỉ được lưu lại trong trình duyệt nếu bạn tích “Lưu kèm ảnh gốc”.</div></div>'}
@@ -558,15 +636,15 @@ function saveDraft(){
   if((m.sys==null)!==(m.dia==null)){$('ddi').setCustomValidity('Nhập đủ cả tâm thu và tâm trương');$('ddi').reportValidity();$('ddi').setCustomValidity('');return}
   if(m.sys!=null||m.hr!=null||m.t!=null||m.spo2!=null||m.g!=null||m.w!=null){p.m.push(m);done.push('Chỉ số sinh tồn')}
   var hs=cdRead(d);if(hs.length){p.h=p.h||[];hs.forEach(function(x){p.h.push(x)});done.push('Chẩn đoán hình ảnh, thăm dò chức năng ('+hs.length+')')}
-  var keep=$('dkeep')&&$('dkeep').checked?draft.img:null,vv=null;
-  if(dx||tx||(keep&&!hs.length)){vv={id:uid(),d:d,x:dx,t:tx,n:'',im:[]};p.v.push(vv);done.push('Lịch sử khám')}
+  var nx=$('dnx')?$('dnx').value.trim():'',keeps=$('dkeep')&&$('dkeep').checked?(draft.imgs&&draft.imgs.length?draft.imgs:draft.img?[draft.img]:[]):[],keep=keeps[0]||null,vv=null;
+  if(dx||tx||nx||(keep&&!hs.length)){vv={id:uid(),d:d,x:dx,t:tx,n:nx,im:[]};p.v.push(vv);done.push('Lịch sử khám')}
   if(items.length){(p.x=p.x||[]).push({id:uid(),d:d,i:items});done.push('xét nghiệm trong Lịch sử khám')}
   var mds=parseMedLines($('dmd')?$('dmd').value:'',d);
   if(mds.length){var rr=addMeds(p,mds,d,false,'Lưu thuốc từ ảnh đơn');done.push('Thuốc ('+rr.add+' thêm mới'+(rr.upd?', '+rr.upd+' cập nhật':'')+')')}
   if(!done.length){scanErr='Không có gì để lưu. Điền ít nhất một mục.';render();return}
-  var fin=function(){draft=null;scanErr='';dopen=d;dsub=dx?'dx':tx?'tx':items.length?'xn':hs.length?'ha':'im';scanOk='Đã lưu vào: '+done.join(', ')+'.';save();render()};
+  var fin=function(){draft=null;scanErr='';dopen=d;dsub=dx?'dx':tx?'tx':nx&&!items.length&&!hs.length?'nx':items.length?'xn':hs.length?'ha':'im';scanOk='Đã lưu vào: '+done.join(', ')+'.';save();render()};
   var own=vv||(keep&&hs.length?hs[0]:null);
-  if(keep&&own){var iid=uid();iput(iid,keep).then(function(){own.im.push(iid);done.push('ảnh gốc');fin()},function(){own.im=[];scanErr='Đã lưu dữ liệu nhưng không lưu được ảnh gốc.';draft=null;save();render()})}else fin()}
+  if(keep&&own){var iids=keeps.map(function(){return uid()});Promise.all(keeps.map(function(u,k){return iput(iids[k],u)})).then(function(){iids.forEach(function(x){own.im.push(x)});done.push(keeps.length>1?'ảnh gốc ('+keeps.length+' trang)':'ảnh gốc');fin()},function(){own.im=[];scanErr='Đã lưu dữ liệu nhưng không lưu được ảnh gốc.';draft=null;save();render()})}else fin()}
 function labForm(){return '<form class="box" id="fl"><div class="full"><label for="ld">Ngày xét nghiệm</label><input id="ld" type="date" required data-auto="1" value="'+nowL().slice(0,10)+'"></div><div class="full"><label for="ll">Mỗi dòng một chỉ số: Tên | Kết quả | Đơn vị | Tham chiếu | ! nếu bất thường</label><textarea id="ll" required style="min-height:110px" maxlength="3000" placeholder="Glucose | 7.8 | mmol/L | 3.9-6.4 | !&#10;HbA1c | 6.9 | % | 4-6"></textarea></div><button class="add full" type="submit">Lưu kết quả</button></form><h2>Các lần xét nghiệm</h2>'}
 function labList(p){return labForm()+labItems(p)}
 function labItems(p){
