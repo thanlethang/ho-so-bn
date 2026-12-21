@@ -145,6 +145,7 @@ try{P=JSON.parse(localStorage.getItem(KEY)||'[]')}catch(e){P=[]}
 if(!Array.isArray(P))P=[];
 var noStore=false;try{localStorage.setItem('bn-t','1');localStorage.removeItem('bn-t')}catch(e){noStore=true}
 repairIds();
+labClean();
 var $=function(i){return document.getElementById(i)};
 var DEMOSEED=!P.length&&!noStore&&!(function(){try{return localStorage.getItem('bn-demo')}catch(e){return '1'}})();
 var saveFail=false;
@@ -541,16 +542,44 @@ function pdfRedact(t){return String(t||'').split('\n').map(function(l){
   return l.replace(PIDF,'$1: [đã che]').replace(/\b[A-Z]{2}\d{13}\b/g,'[số BHYT]').replace(/(\+?84|\b0)\d[\d .]{7,12}\d\b/g,'[số điện thoại]')}).join('\n')}
 function dataBlob(u){var b=atob(u.split(',')[1]),a=new Uint8Array(b.length);for(var i=0;i<b.length;i++)a[i]=b.charCodeAt(i);return new Blob([a],{type:'image/jpeg'})}
 function pdfErr(e){return e&&e.net?'Không tải được bộ đọc PDF. Kiểm tra mạng rồi thử lại.':e&&e.name==='PasswordException'?'Tệp PDF này có mật khẩu, app chưa mở được.':'Không đọc được tệp PDF này.'}
-var LU=/(mmol\/l|mg\/dl|g\/dl|g\/l|iu\/l|u\/l|µmol\/l|umol\/l|pmol\/l|nmol\/l|mg\/l|ng\/ml|pg\/ml|tb\/l|t\/l|fl|%)/i;
+// Units on lab slips. Counts such as 10^12/L are matched with the usual OCR slips (1012/L, 10*12/L, 10'9/L).
+var LU=/(?:x\s*)?10\s*[\^*'"°`~]?\s*(?:12|9|6|3)\s*\/\s*(?:[lI1]\b|[µu]l\b)|(?:mmol|µmol|umol|pmol|nmol)\/l|(?:mg|g|µg|ug|ng)\/dl|(?:mg|µg|ug|ng|pg)\/ml|(?:miu|µiu|uiu|iu|ui|u|miu)\/m?l|(?:mg|g|µg|ug|ng|pg)\/l|ml\/(?:min|phút|ph)(?:\/1[.,]73\s*m\s*[²2]?)?|mm\/(?:h|giờ|1h)|\/µl|tb\/l|t\/l|fl|pg|giây|%/gi;
+// Administrative lines at the top or bottom of a slip: department, insurance, name, codes. Never a lab result.
+var ADM=/bhyt|b[ảa]o\s*hi[ểe]m|[đd][ôốồổỗộo][iíìỉĩị]\s*t[ưu][ợơo]ng|khoa\s*[\/,-]?\s*ph[òoóôồ]ng|ph[òo]ng\s*kh[áa]m|\bpk\b|h[ọo]\s*(?:v[àa]\s*)?t[êe]n|[đd][ịi]a\s*ch[ỉi]|gi[ớo]i\s*t[íi]nh|n[ăa]m\s*sinh|m[ãa]\s*(?:bn|nb|b[ệe]nh|y\s*t[ếe]|phi[ếe]u|s[ốo])|s[ốo]\s*(?:th[ẻe]|phi[ếe]u|h[ồo]\s*s[ơo])|barcode|b[áa]c\s*s[ĩiỹy]|m[ứu]c\s*h[ưu][ởo]ng|đi[ệe]n\s*tho[ạa]i/i;
 var DRUG=/(\d\s*(mg|mcg|µg|g|ml|iu|ui)\b|viên|ống|gói|lọ|chai|tuýp|uống|tiêm)/i;
 var DGRP=[[/insulin|lantus|levemir|tresiba|toujeo|novorapid|humalog|apidra|humulin|mixtard|insulatard|novomix|basaglar|ryzodeg/i,'in'],[/metformin|glucophage|gliclazid|diamicron|glimepirid|amaryl|sitagliptin|januvia|vildagliptin|galvus|empagliflozin|jardiance|dapagliflozin|forxiga|pioglitazon|linagliptin|trajenta|acarbose/i,'dm'],[/amlodipin|losartan|telmisartan|micardis|perindopril|coversyl|valsartan|bisoprolol|concor|nifedipin|enalapril|captopril|candesartan|irbesartan|lisinopril|hydrochlorothiazid|indapamid|carvedilol|metoprolol|lercanidipin|olmesartan|felodipin/i,'ha']];
+// One printed row: index, name, value, reference range and unit in any column order. The range is taken out first so that
+// its upper end is never mistaken for the result.
+function labN(s){return parseFloat(String(s).replace(',','.'))}
 function lab1(l){
-  var um=l.match(LU);if(!um)return null;
-  var b=l.slice(0,um.index),a=l.slice(um.index+um[0].length),nm=b.match(/(\d+(?:[.,]\d+)?)\s*$/);if(!nm)return null;
-  var name=b.slice(0,nm.index).replace(/^[\s\d.)\-–:]+/,'').trim();if(!name)return null;
-  var v=nm[1].replace(',','.'),rg=a.match(/(\d+(?:[.,]\d+)?)\s*[-–]\s*(\d+(?:[.,]\d+)?)/),bad=false;
-  if(rg){var lo=parseFloat(rg[1].replace(',','.')),hi=parseFloat(rg[2].replace(',','.')),x=parseFloat(v);bad=x<lo||x>hi}
-  return {n:name,v:v,u:um[0],s:[name,v,um[0],rg?rg[0].trim():'',bad?'!':''].join(' | ')}}
+  if(ADM.test(l))return null;
+  l=l.replace(/\s*[-–\/(]?\s*37\s*[°ºo0]\s*C\b\)?/i,' ');
+  var N='\\d+(?:[.,]\\d+)?',s=' '+l.replace(/^[\s|]*\d{1,3}\s*[.)|]?\s+(?=\D)/,'').replace(/^[\s\-–•*|:.]+/,'')+' ',u='',us=0,f='',lo=null,hi=null,m,k;
+  // CA 19-9, CA 125...: the digits belong to the name
+  s=s.replace(/\bCA\s*(125|19\s*-\s*9|15\s*-\s*3|72\s*-\s*4)(?=\s)/i,function(x,n){return 'CA_'+n.replace(/\s/g,'').replace('-','~')});
+  LU.lastIndex=0;while((m=LU.exec(s))){var pv=s.charAt(m.index-1),nx=s.charAt(m.index+m[0].length);
+    if(!/[\s\d(\[|]/.test(pv)||/[a-zà-ỹ0-9\/]/i.test(nx)||!/[\s(|]\d/.test(s.slice(0,m.index)+' ')&&!/\s\d/.test(s.slice(m.index+m[0].length)))continue;
+    if(m[0]==='%'&&/[a-zà-ỹ]\s*[%]$/i.test(s.slice(0,m.index+1)))continue;
+    if(/^x?\s*10/i.test(m[0])&&/\d/.test(pv))continue;
+    u=m[0];us=m.index;break}
+  if(!u)return null;
+  var inPar=/\(\s*\d+(?:[.,]\d+)?\s*$/.test(s.slice(0,us));
+  s=s.slice(0,us)+' '+s.slice(us+u.length);
+  var rest=s;
+  var rr=new RegExp('(^|[^\\d.,])('+N+')\\s*[-–—~]\\s*('+N+')(?![\\d])','g');
+  while((m=rr.exec(s))){if(labN(m[2])<=labN(m[3])){lo=labN(m[2]);hi=labN(m[3]);f=m[2]+'-'+m[3];s=s.slice(0,m.index)+m[1]+' '+s.slice(m.index+m[0].length);break}}
+  if(!f&&(m=s.match(new RegExp('([<>≤≥]\\s*=?)\\s*('+N+')\\s*[)\\]]?\\s*$')))&&/\s\d/.test(s.slice(0,m.index))){f=(m[1].replace(/\s/g,'')+' '+m[2]);if(/[<≤]/.test(m[1]))hi=labN(m[2]);else lo=labN(m[2]);s=s.slice(0,m.index)+' '}
+  // "14.7(13.3" and similar: give brackets and bars room, then take the first number standing on its own
+  k=s.replace(/[|\[\]]/g,' ');m=k.match(new RegExp('^(.*?[A-Za-zÀ-ỹ].*?)[\\s:=]([<>]?\\s?'+N+')\\s*[HL*]?(?=[\\s()]|$)'));
+  if(!m||(inPar&&!f))return null;
+  var name=m[1].replace(/[\s:=(\-–.]+$/,'').replace(/~/g,'-').replace(/CA_/,'CA ').replace(/\s+/g,' ').trim();
+  if((name.match(/\(/g)||[]).length>(name.match(/\)/g)||[]).length&&!/\([^)]*[a-zà-ỹ]/i.test(name))name=name.replace(/\s*\([^)]*$/,'');
+  if(name.replace(/[^A-Za-zÀ-ỹ]/g,'').length<2||name.length>80)return null;
+  var v=m[2].replace(',','.').replace(/\s/g,''),x=labN(v.replace(/[<>]/,'')),bad=(lo!=null&&x<lo)||(hi!=null&&x>hi);
+  var e=u.match(/10\s*[\^*'"°`~]?\s*(12|9|6|3)\s*\/\s*(\S+)/);if(e)u='10^'+e[1]+'/'+(/[µu]/i.test(e[2])?'µL':'L');
+  // a whole number far above a range printed with decimals (or 5 times above any): the decimal point was probably lost
+  var sg='';if(hi!=null&&/^\d{2,}$/.test(v)&&x>hi*2)for(var q=v.length-1;q>0;q--){var y=parseFloat(v.slice(0,q)+'.'+v.slice(q));if(y<=hi*2&&y>=(lo||0)/2){sg=v.slice(0,q)+'.'+v.slice(q);break}}
+  return {n:name,v:v,u:u,rest:rest,sg:sg,s:[name,v,u,f,bad?'!':''].join(' | ')}}
 function drugLine(l){
   var s=l.replace(/^[\s\d.,)\-–:]+/,'').trim(),nm=s.match(/^([^\d,;(]+?)\s*(?:\d|$|[,;(])/);
   if(!nm||nm[1].trim().length<3)return '';
@@ -569,24 +598,27 @@ var USE=/^(ng[àa]y|u[ốo]ng|s[áa]ng|tr[ưu]a|chi[ềe]u|t[ốo]i|c[áa]ch\s*d
 // Common OCR slips: µ read as H/u/ư (or p on tests always given in µmol/L), UI read as Ul/U1, viên read as vién.
 function ocrFix(t){return String(t||'').replace(/(\d)\s*U[lI1|]{1,2}(?=\b|\/)/g,'$1 UI')
   .replace(/(^|[\s\d])[Hhưuμµ]mol\s*\/\s*[lLtI1](?![a-z])/gm,'$1µmol/L')
+  .replace(/(\d\s+)g\s*[i\/|]\s*d[lLI1]?(?=\s|$)/gm,'$1g/dL')
   .replace(/((?:creatinin|uric|bilirubin)[^\n]*?)[pP]mol\s*\/\s*[lLtI1](?![a-z])/gi,'$1µmol/L')
   .replace(/vi[éèẹ]n\b/g,'viên')}
 var DATEL=/ng[àa]y\s*\d{1,2}\s*th[áa]ng|\d{1,2}\s*\/\s*\d{1,2}\s*\/\s*\d{4}/i;
 function parseOcr(t){
   t=ocrFix(t);var d=nowL().slice(0,10),m=t.match(/(\d{1,2})\s*[\/\-.]\s*(\d{1,2})\s*[\/\-.]\s*(\d{4})/)||t.match(/ng[àa]y\s*(\d{1,2})\s*th[áa]ng\s*(\d{1,2})\s*n[ăa]m\s*(\d{4})/i);
   if(m){var iso=m[3]+'-'+pad(+m[2])+'-'+pad(+m[1]);if(+m[2]>=1&&+m[2]<=12&&+m[1]>=1&&+m[1]<=31&&!isNaN(new Date(iso).getTime()))d=iso}
-  var o={pid:cur,raw:t,d:d,dx:'',tx:'',lab:'',sys:null,dia:null,hr:null,t:null,spo2:null,g:null,ctx:'r'},lab=[],tx=[],last=-1;
+  var o={pid:cur,raw:t,d:d,dx:'',tx:'',lab:'',sys:null,dia:null,hr:null,t:null,spo2:null,g:null,ctx:'r'},lab=[],tx=[],wn=[],last=-1;
   var DXL=/ch[ẩấầậẫaâ]n\s*[đd][oô][áàạa]n/i,cd=t.match(/ch[ẩấầậẫaâ]n\s*[đd][oô][áàạa]n\s*[:;.]?\s*([^\n]+)/i);if(cd)o.dx=cd[1].trim().slice(0,200);
   t.split('\n').map(function(l){return l.trim()}).filter(function(l){return l.length>2}).forEach(function(l){
     if(DXL.test(l)){last=-1;return}
     if(last>=0&&!DATEL.test(l)&&USE.test(l.replace(/^[\s\-–•*]+/,''))){tx[last]+=' - '+l.replace(/^[\s\-–•*]+/,'');return}
-    var x=VITL.test(l)?null:lab1(l),range=/\d\s*[-–]\s*\d/.test(l);
-    if(x&&DRUG.test(l)&&!range)x=null;
-    if(x){last=-1;lab.push(x.s);var u=x.u.toLowerCase();
-      if(/glucose|đường\s*(huyết|máu)|duong\s*(huyet|mau)/i.test(x.n)&&(u==='mmol/l'||u==='mg/dl')){var v=parseFloat(x.v);o.g=u==='mg/dl'?Math.round(v/18*10)/10:v;if(/đói|fasting/i.test(l))o.ctx='f'}}
+    if(ADM.test(l)&&!DRUG.test(l)){last=-1;return}
+    var x=VITL.test(l)?null:lab1(l);
+    if(x&&DRUG.test(x.rest))x=null;
+    if(x){last=-1;if(lab.indexOf(x.s)<0){lab.push(x.s);if(x.sg)wn.push(x.n+': đọc được '+x.v+', có thể là '+x.sg)}var u=x.u.toLowerCase();
+      if(/glucose|đường\s*(huyết|máu)|duong\s*(huyet|mau)/i.test(x.n)&&(!x.sg)&&(u==='mmol/l'||u==='mg/dl')){var v=parseFloat(x.v);o.g=u==='mg/dl'?Math.round(v/18*10)/10:v;if(/đói|fasting/i.test(l))o.ctx='f'}}
+    else if(!DRUG.test(l)&&!DATEL.test(l)&&!VITL.test(l)&&/[a-zà-ỹ]{2}.*\d.*\d[.,]?\d*\s*[-–]\s*\d/i.test(l)){last=-1;wn.push('Chưa điền được dòng: '+l.slice(0,90))}
     else if(DRUG.test(l)&&!VITL.test(l)){tx.push(l);last=tx.length-1}
     else last=-1});
-  o.lab=lab.join('\n');o.tx=tx.join('\n');o.md=tx.map(drugLine).filter(Boolean).join('\n');
+  o.wn=wn;o.lab=lab.join('\n');o.tx=tx.join('\n');o.md=tx.map(drugLine).filter(Boolean).join('\n');
   var re=/(^|[^\d\/])(\d{2,3})\s*\/\s*(\d{2,3})(?![\d\/])/g,b;
   while((b=re.exec(t))){var sy=+b[2],di=+b[3];if(sy>=70&&sy<=260&&di>=40&&di<=150&&sy>di){o.sys=sy;o.dia=di;break}}
   var h=t.match(/m[ạa]ch[^\d\n]{0,20}(\d{2,3})/i);if(h&&+h[1]>=30&&+h[1]<=220)o.hr=+h[1];
@@ -749,7 +781,7 @@ function scanCard(){
     +'<textarea class="full" id="dtx" placeholder="Thuốc, điều trị (mỗi thuốc một dòng)" maxlength="1500">'+esc(d.tx)+'</textarea>'
     +'<div class="full"><label for="dmd">'+hp('Thuốc dùng hàng ngày, sẽ thêm vào tab Thuốc. Mỗi dòng: Tên | Hàm lượng | Liều (số UI nếu insulin) | Nhóm (dm đái tháo đường, ha huyết áp, in insulin, kh khác) | Buổi (s sáng, tr trưa, c chiều, t tối) | tr trước ăn, sa sau ăn, ca cùng bữa | Số ngày. Xóa dòng nếu không muốn thêm.','Thuốc dùng hàng ngày, sẽ thêm vào tab Thuốc.')+'</label><textarea id="dmd" style="min-height:96px" maxlength="3000">'+esc(d.md||'')+'</textarea></div>'
     +(pd()?'<div class="full m" style="font-size:12px">Thuốc cũ không có trong đơn này sẽ không bị tự ngừng. Dùng nút Đối chiếu ở tab Thuốc để ngừng.</div>':'')
-    +'<div class="full"><label for="dlb">Xét nghiệm, mỗi dòng: Tên | Kết quả | Đơn vị | Tham chiếu | ! nếu bất thường</label><textarea id="dlb" style="min-height:96px" maxlength="3000">'+esc(d.lab)+'</textarea></div>'
+    +'<div class="full"><label for="dlb">Xét nghiệm, mỗi dòng: Tên | Kết quả | Đơn vị | Tham chiếu | ! nếu bất thường</label><textarea id="dlb" style="min-height:96px" maxlength="3000">'+esc(d.lab)+'</textarea>'+(d.wn&&d.wn.length?'<div class="err" role="alert"><b>Cần đối chiếu với ảnh gốc:</b>'+d.wn.map(function(w){return '<div>'+esc(w)+'</div>'}).join('')+'</div>':'')+'</div>'
     +(typeof cdBlock==='function'?cdBlock(d):'')
     +ni('dsy','HA tâm thu',d.sys)+ni('ddi','HA tâm trương',d.dia)+ni('dhr','Mạch',d.hr)+ni('dt','Nhiệt độ (°C)',d.t,.1)+ni('dso','SpO₂ (%)',d.spo2)+ni('dg','Đường huyết',d.g,.1)+ni('dw','Cân nặng (kg)',d.w,.1)
     +'<select id="dcx" class="full" aria-label="Thời điểm đo đường huyết"><option value="f"'+(d.ctx==='f'?' selected':'')+'>Đường huyết trước ăn (lúc đói)</option><option value="p"'+(d.ctx==='p'?' selected':'')+'>Đường huyết sau ăn 2 giờ</option><option value="r"'+(d.ctx==='r'?' selected':'')+'>Đường huyết bất kỳ</option></select>'
@@ -1668,6 +1700,10 @@ function render(){if(DEMOSEED){DEMOSEED=false;try{demoAdd()}catch(e){}}try{var c
 function uid(){var r='';try{var a=new Uint32Array(2);crypto.getRandomValues(a);r=a[0].toString(36)+a[1].toString(36)}catch(e){r=Math.random().toString(36).slice(2)+Math.random().toString(36).slice(2)}
   return Date.now().toString(36)+(UIDN++).toString(36)+r.slice(0,10)}
 // Older versions could give two records the same id after a large import; one delete then removed both.
+// Up to 1.7.1 the photo reader could save the slip's heading ("Khoa phòng... Đối tượng: BHYT (95%)") as a result: take those rows out.
+function labClean(){var ch=0;P.forEach(function(p){if(!p||!Array.isArray(p.x))return;p.x.forEach(function(e){if(!e||!Array.isArray(e.i))return;var n=e.i.length;
+  e.i=e.i.filter(function(i){return !(i&&i.u==='%'&&/bhyt|khoa\s*ph[òo]ng/i.test(i.n||''))});ch+=n-e.i.length});
+  if(ch)p.x=p.x.filter(function(e){return !e||!Array.isArray(e.i)||e.i.length})});if(ch)save()}
 function repairIds(){var seen={},ch=0;
   P.forEach(function(p){if(!p||typeof p!=='object')return;if(!p.id||seen['p'+p.id]){p.id=uid();ch++}seen['p'+p.id]=1;
     ['m','v','x','md'].forEach(function(k){(Array.isArray(p[k])?p[k]:[]).forEach(function(o){if(!o||typeof o!=='object')return;if(!o.id||seen[o.id]){o.id=uid();ch++}seen[o.id]=1})})});
