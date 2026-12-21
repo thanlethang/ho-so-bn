@@ -287,7 +287,7 @@ function list(){
     var br=[age(p.y),sexTxt(p.s)].filter(Boolean).join(', ');
     return '<div class="box pt" data-open="'+p.id+'"><b>'+esc(p.n)+'</b>'+(p.demo?'<span class="dtag">Dữ liệu mẫu</span>':'')+(br?'<div class="m">'+br+'</div>':'')+alertLine(p)+'</div>'}).join(''):'<div class="empty">Chưa có bệnh nhân. Thêm bệnh nhân đầu tiên ở trên.</div>';
   if(!P.some(function(p){return p.demo}))h+='<button class="lnk" data-demo="1" style="margin:0 0 10px">Xem bệnh nhân demo (dữ liệu mẫu, 60 ngày)</button>';
-  h+=backupBox()+'<p class="note">Dữ liệu lưu trong trình duyệt của thiết bị này, không mã hóa và không tự đồng bộ giữa các máy. Hãy xuất file sao lưu định kỳ. Nên dùng mã bệnh nhân thay cho họ tên đầy đủ.</p>'+'<p class="cr">© 2026 Bác sỹ Thân Lê Thắng · Hồ sơ theo dõi bệnh nhân<span class="ver"> · bản iPhone 1.7.6</span></p>';
+  h+=backupBox()+'<p class="note">Dữ liệu lưu trong trình duyệt của thiết bị này, không mã hóa và không tự đồng bộ giữa các máy. Hãy xuất file sao lưu định kỳ. Nên dùng mã bệnh nhân thay cho họ tên đầy đủ.</p>'+'<p class="cr">© 2026 Bác sỹ Thân Lê Thắng · Hồ sơ theo dõi bệnh nhân<span class="ver"> · bản iPhone 1.7.7</span></p>';
   $('app').innerHTML=h;stuLoad()}
 var pedit=false;
 var TABS=[['o','Tổng quan'],['m','Chỉ số sinh tồn'],['d','Thuốc'],['v','Lịch sử khám'],['i','Nhật ký tiêm insulin']],ochart=false,vchart=false;
@@ -300,7 +300,7 @@ function detail(){
   else if(tab==='i')h+=iTab();
   else if(tab==='x')h+=labList(p);
   else h+=hTab(p);
-  h+='<div class="row" style="margin-top:18px"><span class="note">Mức bất thường và NEWS2 chỉ để tham khảo, không thay thế đánh giá lâm sàng.</span><button class="ghost'+(armed===p.id?' arm':'')+'" data-dp="'+p.id+'">'+(armed===p.id?'Xóa hồ sơ?':'Xóa hồ sơ')+'</button></div>'+'<p class="cr">© 2026 Bác sỹ Thân Lê Thắng · Hồ sơ theo dõi bệnh nhân<span class="ver"> · bản iPhone 1.7.6</span></p>';
+  h+='<div class="row" style="margin-top:18px"><span class="note">Mức bất thường và NEWS2 chỉ để tham khảo, không thay thế đánh giá lâm sàng.</span><button class="ghost'+(armed===p.id?' arm':'')+'" data-dp="'+p.id+'">'+(armed===p.id?'Xóa hồ sơ?':'Xóa hồ sơ')+'</button></div>'+'<p class="cr">© 2026 Bác sỹ Thân Lê Thắng · Hồ sơ theo dõi bệnh nhân<span class="ver"> · bản iPhone 1.7.7</span></p>';
   $('app').innerHTML=h;if(tab==='o'&&ochart)chart();if(tab==='m'){if(vchart)chart();nPrev();bmiPrev()}if(tab==='i')iUpdate();if(tab==='v'){vpv();loadThumbs()}}
 function mTab(p){
   return '<h2>Ghi chỉ số mới</h2><form class="box" id="fm"><div class="full"><label for="md">Thời điểm đo</label><input id="md" type="datetime-local" required data-auto="1" value="'+nowL()+'"></div>'
@@ -609,11 +609,36 @@ function ocrFix(t){return String(t||'').replace(/(\d)\s*U[lI1|]{1,2}(?=\b|\/)/g,
   .replace(/((?:creatinin|uric|bilirubin)[^\n]*?)[pP]mol\s*\/\s*[lLtI1](?![a-z])/gi,'$1µmol/L')
   .replace(/vi[éèẹ]n\b/g,'viên')}
 var DATEL=/ng[àa]y\s*\d{1,2}\s*th[áa]ng|\d{1,2}\s*\/\s*\d{1,2}\s*\/\s*\d{4}/i;
+// A page that is one imaging, ECG or endoscopy report: title, findings (often long), then "KẾT LUẬN".
+function repOne(t){
+  // headings that ended up in the middle of a line go back to a line of their own
+  t=String(t||'').replace(/k[ếéeêè]t\s+lu[ậaâạáà]n/gi,function(x){return x===x.toUpperCase()?'KẾT LUẬN':'Kết luận'}).replace(/k[ếéeêè]t\s+qu[ảaáàâ](?![a-zà-ỹ])/gi,function(x){return x===x.toUpperCase()?'KẾT QUẢ':'Kết quả'});
+  t=t.replace(/[ \t]+((?:[IVX]{1,4}[.)]\s*)(?:KẾT|MÔ TẢ|KỸ THUẬT)|KẾT LUẬN)/g,'\n$1').replace(/((?:^|\n)\s*(?:[IVX]{1,4}[.)]\s*)?KẾT LUẬN)[ \t]+(?=[^\s:;.\-–])/g,'$1\n').replace(/((?:^|\n)\s*[IVX]{1,4}[.)]\s*(?:KẾT QUẢ|MÔ TẢ))[ \t]+(?=[^\s:;.\-–])/g,'$1\n');
+  var L=t.split('\n').map(function(l){return l.trim()}),TK=/(x[\s-]*quang|si[êe]u\s*[âa]m|c[ắa]t\s*l[ớo]p|\bCT\b|\bCLVT\b|\bMRI\b|c[ộo]ng\s*h[ưu][ởo]ng\s*t[ừu]|đi[ệe]n\s*t[âa]m\s*đ[ồo]|đi[ệe]n\s*tim|\bECG\b|n[ộo]i\s*soi|đi[ệe]n\s*n[ãa]o|(?:m[ậa]t\s*đ[ộo]|lo[ãa]ng)\s*x[ưu][ơo]ng|doppler)/i,
+    HD=/^(?:h[ọo]\s*(?:v[àa]\s*)?t[êe]n|b[ệe]nh\s*nh[âa]n|đ[ịi]a\s*ch[ỉi]|n[ăa]m\s*sinh|gi[ớo]i|tu[ổo]i|ch[ẩa]n\s*đo[áa]n|b[áa]c\s*s[ĩiỹy]|khoa|ph[òo]ng|m[ãa]\s|s[ốo]\s*(?:phi[ếe]u|th[ẻe]|b[ệe]nh|hs)|đ[ốo]i\s*t[ưu][ợo]ng|ng[àa]y|gi[ờo]\s|đt\b|đi[ệe]n\s*tho[ạa]i|ch[ỉi]\s*đ[ịi]nh|n[ơo]i\s|y[êe]u\s*c[ầa]u|\S+@\S+|th[ờo]i\s*gian|bhyt|thi[ếe]t\s*b[ịi]|barcode)/i,
+    KL=/^\s*(?:[IVX\d]+[.)]\s*)?k[ếe]t\s*lu[ậa]n\s*(?:[:;.\-–]\s*(.*))?$/i,
+    END=/^(?:k[ýy]\s*(?:s[ốo]|t[êe]n)|ng[àa]y\s|\S.{0,30},?\s*ng[àa]y\s*\d|b[áa]c\s*s[ĩiỹy]|(?:ths|pgs|ts|bs|bsck\w*|gs)\b\.?|vui\s*l[òo]ng|qu[ýy]\s|t[àa]i\s*kho[ảa]n|m[ậa]t\s*kh[ẩa]u|h[ỗo]\s*tr[ợo]|https?:|l[ờo]i\s*d[ặa]n|l[ưu]u\s*[ýy]|ghi\s*ch[úu]|k[ỹy]\s*thu[ậa]t\s*vi[êe]n|ng[ưu][ờo]i\s*(?:th[ựu]c|đ[ọo]c)|trang\s*\d|h[ẹe]n\s|đ[ơo]n\s*thu[ốo]c)/i;
+  var ki=-1;L.forEach(function(l,i){if(KL.test(l))ki=ki<0?i:-2});if(ki<1)return null; // none, or several reports on the page
+  // the title: a line above that names the technique and little else; the letterhead ("Trung tâm Nội soi") does not count
+  var ti=-1,tb='',score=-1;for(var i=0;i<ki;i++){var l=L[i];if(!TK.test(l)||l.length>110||/[.;]\s+\S/.test(l)||/^(?:trung\s*t[âa]m|khoa|ph[òo]ng|b[ệe]nh\s*vi[ệe]n|đ[ơo]n\s*v[ịi]|b[áa]c)/i.test(l)||HD.test(l)&&!/^(?:ch[ỉi]\s*đ[ịi]nh|y[êe]u\s*c[ầa]u)/i.test(l))continue;
+    var rest=l.replace(/^(?:ch[ỉi]\s*đ[ịi]nh|y[êe]u\s*c[ầa]u|k[ỹy]\s*thu[ậa]t)[^:]{0,20}:/i,'').replace(/phi[ếe]u|k[ếe]t\s*qu[ảa]|ch[ụu]p|đo\s/gi,' ').replace(TK,' ').replace(/vi\s*t[íi]nh/i,' ').replace(/^[\s:.\-–]+|[\s:.\-–]+$/g,'').replace(/\s+/g,' ');
+    var s=(/phi[ếe]u|k[ếe]t\s*qu[ảa]/i.test(l)?2:1)+(rest?2:0);if(s>score){score=s;ti=i;tb=rest}}
+  if(ti<0)return null;
+  // findings start after "Kết quả ..." / "Mô tả", else after the last line of patient details
+  var a=-1,first='';for(i=ti;i<ki;i++){var q=L[i].match(/^\s*(?:[IVX\d]+[.)]\s*)?(?:m[ôo]\s*t[ảa]|k[ếe]t\s*qu[ảa])(?:\s+(?:h[ìi]nh\s*[ảa]nh|n[ộo]i\s*soi|si[êe]u\s*[âa]m|ch[ụu]p|x[\s-]*quang))*\s*(?:[:;]\s*(.*))?$/i);if(q&&(i>ti||q[1])){a=i+1;first=q[1]||'';break}}
+  if(a<0){a=ti+1;for(i=ti+1;i<ki;i++)if(HD.test(L[i])||/n[ăa]m\s*sinh|gi[ớo]i\s*t[íi]nh/i.test(L[i]))a=i+1}
+  var m=[first].concat(L.slice(a,ki)).filter(function(x){return x&&!HD.test(x)&&!/^[IVX\d]{1,4}[.)]?$/.test(x)});
+  var k=[(L[ki].match(KL)||[])[1]||''];for(i=ki+1;i<L.length&&i<ki+14;i++){if(!L[i])continue;if(END.test(L[i]))break;k.push(L[i])}
+  k=k.filter(Boolean).join('\n').trim();m=m.join('\n').trim();if(!k&&m.length<15)return null;
+  k=k.replace(/\s*(?:[A-ZĐ][^\n.;:]{0,25},)?\s*ng[àa]y\s*\d{1,2}\s*th[áa]ng[\s\S]*$/i,'').trim();
+  if(!tb){var o=t.match(/(?:ch[ỉi]\s*đ[ịi]nh|y[êe]u\s*c[ầa]u|k[ỹy]\s*thu[ậa]t)[^:\n]{0,20}:\s*((?:ch[ụu]p|si[êe]u\s*[âa]m|n[ộo]i\s*soi|đo)[^\n;]{3,70})/i);if(o)tb=o[1].replace(/ch[ụu]p|đo\s/gi,' ').replace(TK,' ').replace(/vi\s*t[íi]nh/i,' ').replace(/^[\s:.\-–]+|[\s:.\-–]+$/g,'').replace(/\s+/g,' ')}
+  tb=tb&&tb===tb.toUpperCase()?tb.charAt(0)+tb.slice(1).toLowerCase():tb;
+  return {l:hlOf(L[ti]),b:tb.slice(0,80),k:k.slice(0,1000),m:m.slice(0,3000)}}
 function parseOcr(t,labOnly){
   t=ocrFix(t);var d=nowL().slice(0,10),m=t.match(/(\d{1,2})\s*[\/\-.]\s*(\d{1,2})\s*[\/\-.]\s*(\d{4})/)||t.match(/ng[àa]y\s*(\d{1,2})\s*th[áa]ng\s*(\d{1,2})\s*n[ăa]m\s*(\d{4})/i);
   if(m){var iso=m[3]+'-'+pad(+m[2])+'-'+pad(+m[1]);if(+m[2]>=1&&+m[2]<=12&&+m[1]>=1&&+m[1]<=31&&!isNaN(new Date(iso).getTime()))d=iso}
   var o={pid:cur,raw:t,d:d,dx:'',tx:'',lab:'',sys:null,dia:null,hr:null,t:null,spo2:null,g:null,ctx:'r'},lab=[],tx=[],wn=[],last=-1;
-  var DXL=/ch[^\s\d]{1,2}n\s*[đd][oô]\S{1,2}n/i,cd=t.match(/ch[^\s\d]{1,2}n\s*[đd][oô]\S{1,2}n[\s:;.\-–]*([^\n]+)/i);if(cd)o.dx=cd[1].replace(/[\s|;,]+$/,'').trim().slice(0,200);
+  var DXL=/ch[^\s\d]{1,2}n\s*[đd][oô]\S{1,2}n/i,cd=t.match(/ch[^\s\d]{1,2}n\s*[đd][oô]\S{1,2}n(?!\s*h[ìi]nh\s*[ảaá]nh)[\s:;.\-–]*([^\n]+)/i);if(cd)o.dx=cd[1].replace(/\s+(?:b[áa]c\s*s[ĩiỹy]|ch[ỉi]\s*đ[ịi]nh|khoa\s*y|ph[òo]ng\s*(?:ch|kh))[^:\n]{0,25}:.*$/i,'').replace(/[\s|;,]+$/,'').trim().slice(0,200);
   t.split('\n').map(function(l){return l.trim()}).filter(function(l){return l.length>2}).forEach(function(l){
     if(DXL.test(l)){last=-1;return}
     if(!labOnly&&last>=0&&!DATEL.test(l)&&USE.test(l.replace(/^[\s\-–•*]+/,''))){tx[last]+=' - '+l.replace(/^[\s\-–•*]+/,'');return}
@@ -644,7 +669,9 @@ function parseOcr(t,labOnly){
       cdl.push({l:hlOf(L[li]),b:L[li].replace(KR,'').replace(/^\s*\d+[.)]?\s*/,'').trim().slice(0,80),k:kt.join(' ').replace(/\s+/g,' ').trim().slice(0,1000),m:''});li=lj;break}}
   if(!cdl.length){var hk=t.match(TK),kl=t.match(/k[ếe]t\s*lu[ậa]n\s*[:;.]?\s*([\s\S]{0,800})/i);
     if(hk&&kl&&typeof hlOf==='function'&&kl.index>hk.index&&kl.index-hk.index<400)cdl.push({l:hlOf(hk[1]),b:'',k:kl[1].split(/\n\s*\n|b[áa]c\s*s[ĩiỹy]|ng[àa]y\s*\d{1,2}\s*th[áa]ng/i)[0].replace(/\s*\n\s*/g,' ').trim().slice(0,1000),m:''})}
+  if(cdl.length<2){var rp=repOne(t);if(rp){cdl=[rp];if(!/đ[ơo]n\s*thu[ốo]c/i.test(t)){o.tx='';o.md='';o.lab='';o.wn=wn=[]}}}
   if(cdl.length)o.cd=cdl;
+  else if(!labOnly&&/k[ếe]t\s*lu[ậa]n/i.test(t)&&TK.test(t))wn.push('Có kết luận chẩn đoán hình ảnh nhưng app chưa tách được. Xem Toàn bộ văn bản đọc được rồi điền vào mục Chẩn đoán hình ảnh.');
   // the doctor's advice
   var ld=t.match(/l[ờo]i\s*d[ặa]n\s*[:;]?\s*([\s\S]{0,900}?)(?=\n\s*(?:-\s*)?(?:k[ếe]t\s*lu[ậa]n|ch[ẩa]n\s*đo[áa]n|ti[ềe]n\s*s[ửu])|\n\s*\d+\.\s|$)/i);if(ld&&ld[1].trim())o.nx=ld[1].split(/\n?\s*ng[àa]y\s*\d{1,2}\s*th[áa]ng/i)[0].replace(/\s*\n\s*/g,' ').trim().slice(0,1500);
   return o}
@@ -1070,7 +1097,7 @@ function ni(id,ph,v,st){return '<input id="'+id+'" type="number" step="'+(st||1)
 // ---- What counts as a medicine line. Units of blood tests, process codes and single letters after a digit ("5G") never do.
 var LABJ=/qtkt|m[ứu]c\s*l[ọo]c|egfr|ckd-?epi|\bau\s?\d{3}|kho[ảa]ng\s*tham|[đd][ịi]nh\s*l[ưu][ợo]ng|[đd]o\s*ho[ạa]t\s*[đd][ộo]|10\s*\^?\s*(?:9|12)\s*\/\s*l|(?:mol|[\s\d]m?g|[\s\d]i?u)\s*\/\s*d?l(?![a-z])/i,
   DRS=/(?:^|[^a-zà-ỹ\d.,])\d+(?:[.,]\d+)?\s*(?:mg|mcg|µg|ml|iu|ui)(?!\s*\/\s*d?l(?![a-z]))(?![a-zà-ỹ])/i,DRG=/[a-zà-ỹ]{4}[^\d]*\s\d+(?:[.,]\d+)?\s?g(?![a-zà-ỹ\/])/,
-  DRC=/\d\s*(?:viên|ống|gói|lọ|chai|tuýp|giọt|bút|vỉ)(?![a-zà-ỹ])/i,DRV=/(?:^|[^a-zà-ỹ])(?:uống|tiêm|bôi|nhỏ|ngậm|xịt|hít)(?![a-zà-ỹ])/i,
+  DRC=/\d\s*(?:viên|ống|gói|lọ|chai|tuýp|giọt|bút|vỉ)(?![a-zà-ỹ])/i,DRV=/(?:^|[^a-zà-ỹ])(?:uống|tiêm|bôi|nhỏ\s*(?:mắt|mũi|tai|\d)|ngậm|xịt|hít)(?![a-zà-ỹ])/i,
   INSR=/insulin|lantus|levemir|tresiba|toujeo|novorapid|novomix|humalog|apidra|humulin|mixtard|insulatard|actrapid|basaglar|ryzodeg|fiasp|wosulin|scilin|insunova|semglee|glaritus|polhumin/i,
   INJR=/victoza|liraglutid|ozempic|wegovy|trulicity|dulaglutid|lixisenatid|enoxaparin|lovenox|heparin/i;
 function isDrug(l){l=String(l||'').normalize('NFC');if(LABJ.test(l)||!/[a-zà-ỹ]{4}/i.test(l))return false;
