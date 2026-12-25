@@ -187,6 +187,9 @@ summary{cursor:pointer;min-height:32px;display:flex;align-items:center}.fg{displ
 .algb{background:#fef2f2;border:2px solid #b91c1c;color:#7f1d1d;border-radius:10px;padding:8px 12px;margin:6px 0 10px;font-size:16px}
 small,sub,sup{font-size:14px}
 .arw{font-size:14px;white-space:nowrap}
+.fold{background:var(--card,#fff);border:1px solid var(--line,#e5e7eb);border-radius:14px;margin:10px 0;overflow:hidden}.fold>.fsum{display:flex;align-items:center;gap:12px;padding:14px 14px;min-height:56px;cursor:pointer;list-style:none}.fold>.fsum::-webkit-details-marker{display:none}.fic{font-size:24px;width:30px;text-align:center;flex:none}.ftx{flex:1;display:flex;flex-direction:column;gap:2px}.ftx b{font-size:17px}.fsub{font-size:14px;color:var(--mut,#6b7280);line-height:1.35}.fch::after{content:'▾';font-size:20px;color:var(--acc,#0f766e);display:inline-block;transition:transform .15s}.fold[open]>.fsum .fch::after{transform:rotate(180deg)}.fold[open]>.fsum{border-bottom:1px solid var(--line,#e5e7eb);background:rgba(15,118,110,.06)}.fbody{padding:8px 10px}.fbody>.box{border:none;box-shadow:none;margin:0;padding:6px 4px}
+.fold{grid-column:1/-1}#mfd>summary,#fvd>summary,#fm details.full>summary,details.box>summary,details.lgd>summary{min-height:48px;padding:10px 0;font-size:16px;font-weight:700;color:var(--acc,#0f766e);cursor:pointer}
+.vsw{text-align:center;margin:14px 0 4px}.vsw .lnk{font-size:15px}
 </style>
 
 </head>
@@ -374,7 +377,7 @@ function peForm(p){var o=function(v,t){return '<option value="'+v+'"'+((p.s||'')
   +'<div class="full m" style="font-size:14px">'+hp('Chiều cao dùng để tính BMI. Người không đứng được có thể đo nằm thẳng, từ đỉnh đầu đến gót chân.','Người không đứng được: đo nằm, từ đỉnh đầu đến gót chân.')+'</div>'
   +dzBox(p.dz||dzGuess(p),'pe',0,dzYears(p),p)+(p.dz||p.demo||!Object.keys(dzGuess(p)).length?'':'<div class="full m" style="font-size:14px;margin-top:-6px">App đã đánh dấu sẵn theo chẩn đoán đã lưu, kiểm tra lại.</div>')+'<button class="add" type="submit">Lưu thông tin</button><button class="ghost" type="button" data-pedit="0">Hủy</button></form>'}
 function age(y){return y?(new Date().getFullYear()-y)+' tuổi':''}
-var VERS='bản iPhone 1.22';var menuOpen=false,swOpen=false,addOpen=false,bkOpen=false;
+var VERS='bản iPhone 1.23';var menuOpen=false,swOpen=false,addOpen=false,bkOpen=false;
 function topBar(){var p=cur&&pt(),n=P.filter(function(q){return !q.demo}).length;
   var h='<div class="tbar"><button class="tbi" data-back="1" aria-label="Danh sách bệnh nhân">⌂</button>'
     +(p?'<button class="tbt tbp" data-sw="1" aria-expanded="'+swOpen+'"><span>'+esc(p.n)+'</span><i aria-hidden="true">▾</i></button>':'<div class="tbt"><span>Bệnh nhân'+(n?' ('+n+')':'')+'</span></div>')
@@ -396,7 +399,7 @@ function list(){
     return '<div class="box pt" data-open="'+p.id+'"><b>'+esc(p.n)+'</b>'+(p.demo?'<span class="dtag">Dữ liệu mẫu</span>':'')+(br?'<div class="m">'+br+'</div>':'')+alertLine(p)+'</div>'}).join(''):'<div class="empty">Chưa có bệnh nhân. Thêm bệnh nhân đầu tiên ở trên.</div>';
   if(!real&&!P.some(function(p){return p.demo}))h+='<button class="lnk" data-demo="1" style="margin:0 0 10px">Xem bệnh nhân demo (dữ liệu mẫu, 60 ngày)</button>';
   h+=(bkOpen||noStore?'<div id="bkp">'+backupBox()+'</div>':'')+'<p class="note">Dữ liệu lưu trong trình duyệt của thiết bị này, không mã hóa và không tự đồng bộ giữa các máy. Hãy xuất file sao lưu định kỳ. Nên dùng mã bệnh nhân thay cho họ tên đầy đủ.</p>';
-  h+=ftr();$('app').innerHTML=h;stuLoad()}
+  h+=viewSw()+ftr();$('app').innerHTML=h;try{foldList()}catch(e){}stuLoad()}
 var pedit=false;
 var TABS=[['m','Chỉ số hàng ngày','Hằng ngày'],['o','Tổng quan','Tổng quan'],['d','Thuốc','Thuốc'],['v','Lịch sử khám','Khám'],['i','Nhật ký tiêm insulin','Insulin']],ochart=false,vchart=false;
 function insUse(p){return mdl(p).some(function(m){return m.g==='in'&&!m.stop})||!!(p.i&&p.i.hist&&p.i.hist.length)}
@@ -405,15 +408,15 @@ function bNav(p){return '<nav class="bnav" aria-label="Các mục của hồ sơ
 function detail(){
   if(rxFill(pt()))save();
   var p=pt(),h=sfBar()+topBar()+bNav(p)+'<p class="sub">'+(pInfo(p)||'Chưa có năm sinh, giới tính, chiều cao')+' <button class="lnk" data-pedit="1" aria-expanded="'+pedit+'">'+(pedit?'Đóng':'Sửa thông tin')+'</button></p>'+(p.demo?'<div class="demo">Dữ liệu mẫu để xem thử, không phải người thật. Xóa bằng nút Xóa hồ sơ ở cuối trang.</div>':'')+(p.dz&&dzTxt(p)?'<div class="dzl">'+esc(dzTxt(p))+'</div>':'')+(pedit?peForm(p):'')+dzAskBox(p)+clnBox(p)
-  +algBar(p)+scanCard()+'';
+  +algBar(p)+(tab!=='i'||draft||busy?scanCard():'')+'';
   if(tab==='o')h+=ovTab(p);
   else if(tab==='m')h+=mTab(p);
-  else if(tab==='d')h+=dTab(p)+(dmOn(p)||insUse(p)?insGuide(false):'');
+  else if(tab==='d')h+=dTab(p);
   else if(tab==='i')h+=iTab()+insGuide(false);
   else if(tab==='x')h+=labList(p);
   else h+=hTab(p);
   h+='<div class="row" style="margin-top:18px"><span class="note">Mức bất thường và NEWS2 chỉ để tham khảo, không thay thế đánh giá lâm sàng.</span><button class="ghost'+(armed===p.id?' arm':'')+'" data-dp="'+p.id+'">'+(armed===p.id?'Xóa hồ sơ?':'Xóa hồ sơ')+'</button></div>';
-  h+=ftr()+svBar();$('app').innerHTML=h;if(tab==='o'&&ochart)chart();if(tab==='m'){if(vchart)chart();nPrev();bmiPrev()}if(tab==='i')iUpdate();if(tab==='v'){vpv();loadThumbs()}}
+  h+=viewSw()+ftr()+svBar();$('app').innerHTML=h;try{foldDetail()}catch(e){}if(tab==='o'&&ochart)chart();if(tab==='m'){if(vchart)chart();nPrev();bmiPrev()}if(tab==='i')iUpdate();if(tab==='v'){vpv();loadThumbs()}}
 // ---- heart failure and coronary stent. p.hf {on,kg}; p.cv {st,nst,sd,rd,ldl,ny:{v,d},ef:{v,d},efn}. on/st undefined: not asked yet.
 var SYN={n:'Bình thường',k:'Khó thở hơn',p:'Phù chân',g:'Phải kê cao gối',d:'Đờm nhiều hoặc đổi màu'},cvEd=false;
 var DZ=[['hf','Suy tim'],['dm','Đái tháo đường'],['dq','Đột quỵ não (tai biến mạch máu não)'],['sn','Stent động mạch não'],['cad','Bệnh mạch vành, đã đặt stent'],['af','Rung nhĩ'],['tha','Tăng huyết áp'],
@@ -2075,7 +2078,7 @@ var bAsk='';
 function bGuard(k){if(BPW||bAsk==='ok'||!hasCred()){bAsk='';return false}bAsk=k;bkOpen=true;bmsg='';render();var e=$('bask');if(e)e.scrollIntoView({block:'center'});return true}
 function bAskBox(){return bAsk&&bAsk!=='ok'?'<div class="blk" id="bask" style="border:2px solid var(--warn);padding:10px;border-radius:8px;margin:8px 0"><b>File này sẽ có cả tài khoản, mật khẩu xem phim</b><div class="m" style="margin:4px 0 8px">Chưa đặt mật khẩu sao lưu nên ai có file cũng đọc được. Nên đặt mật khẩu trước khi gửi file ra ngoài.</div><div class="row" style="gap:8px"><button class="add lb" data-baskp="1">Đặt mật khẩu</button><button class="ghost lb" data-baskgo="'+bAsk+'">Vẫn xuất</button></div></div>':''}
 document.addEventListener('click',function(ev){var b=ev.target.closest&&ev.target.closest('[data-baskp],[data-baskgo]');if(!b)return;if(b.dataset.baskp){bAsk='';pwEd=true;render();var e=$('pw1');if(e){e.scrollIntoView({block:'center'});e.focus()}return}
-  var k=b.dataset.baskgo;bAsk='ok';if(k==='share')bShare();else bExport()});
+  var k=b.dataset.baskgo;bAsk='ok';if(k==='share'&&typeof bShare==='function')bShare();else bExport()});
 function bExport(){if(bGuard('exp'))return;collectImgs().then(expData,function(){expData({})})}
 
 var SAVEVIA='dl';
@@ -2219,7 +2222,7 @@ function liteS(u){return lite(u).catch(function(){return u})}
 var slimN=null,slimB=0,slimM='',slimRun=false;
 function imgIds(){var a=[];P.forEach(function(p){(p.v||[]).concat(p.h||[]).forEach(function(v){(v.im||[]).forEach(function(i){a.push({i:i,d:v.d})})})});return a}
 async function slimScan(){var n=0,b=0,L=imgIds();for(var j=0;j<L.length;j++){try{var u=await iget(L[j].i);if(u&&u.length>LITE*4/3*1.25){n++;b+=u.length}}catch(e){}}slimN=n;slimB=b;var el=$('slim');if(el)el.innerHTML=slimIn()}
-function slimBk(){return Math.max(+(lsG('bn-exp')||0),+(lsG('bn-off')||0),abRes?0:+(lsG('bn-ab')||0))}
+function slimBk(){return Math.max(+(lsG('bn-exp')||0),+(lsG('bn-off')||0),(typeof abRes!=='undefined'&&abRes)?0:+(lsG('bn-ab')||0))}
 function slimIn(){if(slimM)return '<div class="okm">'+esc(slimM)+'</div>';if(!slimN)return '';
   return '<div style="margin-top:8px"><b>Có '+slimN+' ảnh cũ còn nặng</b> <span class="m">(khoảng '+mbTxt(slimB*.75)+')</span><div class="m">Thu nhẹ để đỡ đầy máy, chữ và số vẫn đọc được. Ảnh nét cũ sẽ không lấy lại được từ máy này.</div>'+(Date.now()-slimBk()<864e5?'<button class="ghost'+(armed==='slim'?' arm':'')+'" data-slim="1" style="margin-top:6px;min-height:42px">'+(armed==='slim'?'Thu nhẹ '+slimN+' ảnh ngay?':'Thu nhẹ ảnh cũ')+'</button>':'<div class="bad2" style="margin-top:4px">Bấm Xuất dữ liệu để có bản sao lưu trước, rồi mới thu nhẹ được.</div>')+'</div>'}
 function slimBox(){if(!imgCount())return '';if(slimN===null)setTimeout(slimScan,400);return '<div id="slim">'+slimIn()+'</div>'}
@@ -3300,6 +3303,53 @@ window.addEventListener('error',function(e){errShow(e&&(e.message||(e.error&&e.e
 window.addEventListener('unhandledrejection',function(e){errShow(e&&e.reason&&(e.reason.message||e.reason))});
 document.addEventListener('toggle',function(e){var d=e.target;if(d&&d.className==='gpd'&&d.open){var p=d.querySelector('.gp');if(p&&!p.textContent)p.textContent=GPL}},true);
 
+// ---- Simple screens for elderly users: each secondary block is folded behind one large button that names it and says in a
+// few words what is inside. Pressing it opens the block below; the app remembers which ones are open. Done on the page after
+// it is drawn, so every block keeps its own buttons and handlers.
+var FOLD=(function(){try{return JSON.parse(lsG('bn-fold')||'{}')||{}}catch(e){return {}}})();
+function foldSave(){try{lsS('bn-fold',JSON.stringify(FOLD))}catch(e){}}
+function ftxt(e){return (e&&e.textContent||'').replace(/\s+/g,' ').trim()}
+function fhd(e){var h=e&&e.querySelector&&e.querySelector('h2,h3,b,summary');return ftxt(h)}
+// one fold: k key, ic icon, t title, s short line of what is inside, nodes to put in it, d open by default, f forced open
+function foldWrap(nodes,o){nodes=nodes.filter(Boolean);if(!nodes.length||nodes[0].closest('.fold'))return;var open=o.f||(FOLD[o.k]!=null?FOLD[o.k]:!!o.d);
+  var d=document.createElement('details');d.className='fold';d.dataset.fold=o.k;if(open)d.open=true;
+  d.innerHTML='<summary class="fsum"><span class="fic" aria-hidden="true">'+(o.ic||'▸')+'</span><span class="ftx"><b>'+esc(o.t)+'</b>'+(o.s?'<span class="fsub">'+esc(o.s)+'</span>':'')+'</span><span class="fch" aria-hidden="true"></span></summary><div class="fbody"></div>';
+  nodes[0].parentNode.insertBefore(d,nodes[0]);var b=d.lastChild;nodes.forEach(function(n){b.appendChild(n)})}
+document.addEventListener('toggle',function(e){var d=e.target;if(!d||!d.dataset||!d.dataset.fold)return;FOLD[d.dataset.fold]=d.open;foldSave();if(d.open&&d.querySelector('#chart'))try{chart()}catch(x){}},true);
+// the block of the app whose heading matches, among direct children of a parent
+function fkid(par,re,sel){if(!par)return null;var L=par.children;for(var i=0;i<L.length;i++){var e=L[i];if(sel&&!e.matches(sel))continue;if(re.test(fhd(e)))return e}return null}
+// a heading and everything after it up to the next heading of the same kind
+function frun(par,re,stop){if(!par)return [];var L=[].slice.call(par.children),i=L.findIndex(function(e){return e.tagName==='H2'&&re.test(ftxt(e))});if(i<0)return [];var o=[L[i]];for(var j=i+1;j<L.length;j++){if(L[j].tagName==='H2'||(stop&&stop(L[j])))break;o.push(L[j])}return o}
+function fcnt(e,sel){return e?e.querySelectorAll(sel).length:0}
+// "Xem gọn" (folds) is the default; "Xem đầy đủ" shows every block open as before, chosen at the foot of each page
+function foldOn(){return lsG('bn-view')!=='full'}
+function viewSw(){return '<div class="vsw"><button class="lnk" data-vsw="1">'+(foldOn()?'Xem đầy đủ mọi mục':'Xem gọn (ẩn bớt mục phụ)')+'</button></div>'}
+function foldList(){var a=$('app');if(!a||!foldOn())return;foldWrap([$('np')],{k:'np',ic:'＋',t:'Thêm bệnh nhân',s:'Nhập tên, năm sinh, bệnh',d:!P.length})}
+function foldDetail(){var a=$('app'),p=pt();if(!a||!p||!foldOn())return;
+  // reading slips: one button until a slip is being read or checked
+  var sc=fkid(a,/Đọc ảnh|tệp PDF|Nhờ Claude đọc/i,'.box');foldWrap([sc],{k:'scan',ic:'📷',t:'Chụp, tải phiếu khám, xét nghiệm, đơn thuốc',s:'Chụp ảnh, chọn ảnh, PDF, nhờ Claude đọc',f:!!(typeof draft!=='undefined'&&draft)||!!(typeof busy!=='undefined'&&busy)||!!(sc&&sc.querySelector('.err,.rdg,[role=alert],.dqh,#dlb'))});
+  if(tab==='o'){
+    var kt=fkid(a,/Xét nghiệm trọng yếu/,'.box');foldWrap([kt],{k:'kt',ic:'🧪',t:'Xét nghiệm trọng yếu',s:kt?(fcnt(kt,'.bad, .do, td.hi')?fcnt(kt,'.bad, .do, td.hi')+' chỉ số ngoài mục tiêu':'Các chỉ số chính theo bệnh'):''});
+    var nw=fkid(a,/NEWS2/,'.box');foldWrap([nw],{k:'news',ic:'🩺',t:'Điểm NEWS2',s:nw?fhd(nw).replace(/^NEWS2\s*·?\s*/,''):''});
+    var gc=$('gc');foldWrap([gc],{k:'gc',ic:'📈',t:'Biểu đồ đường huyết',s:gc?(ftxt(gc.querySelector('.m'))||'').slice(0,60):''});
+    var th=fkid(a,/Thuốc hôm nay/,'.box');foldWrap([th],{k:'th',ic:'💊',t:'Thuốc hôm nay',s:th?(ftxt(th).match(/Đã dùng[^.·]*/)||[''])[0]:'',d:true});
+    var tg=$('tgc');foldWrap([tg],{k:'tg',ic:'🎯',t:'Mục tiêu điều trị',s:'Huyết áp, đường huyết theo từng người',f:typeof tgEdit!=='undefined'&&tgEdit});
+    var rp=$('smc');foldWrap([rp],{k:'rp',ic:'📄',t:'Báo cáo đi khám',s:'Xem, lưu PDF, chép gửi Zalo'});
+    [].slice.call(a.children).forEach(function(e){if(e.tagName==='H2'&&/Đường huyết và thuốc|Thiết lập và báo cáo/.test(ftxt(e)))e.remove()});
+  }
+  if(tab==='m'){var fm=$('fm');if(fm){var sy=fkid(fm,/\(\d+\)|Triệu chứng/,'div.full');if(sy){var nx=sy.nextElementSibling,gr=[sy];if(nx&&nx.matches('button.add'))gr.push(nx);foldWrap(gr,{k:'sym',ic:'🤒',t:'Triệu chứng hôm nay',s:'Chạm vào triệu chứng đang có rồi Lưu'})}}
+    var lg=frun(a,/Các lần đo/);if(lg.length){lg.shift().remove();var ml=$('mlog');foldWrap([ml],{k:'log',ic:'📋',t:'Các lần đo đã ghi',s:'Bảng theo ngày, lịch các ngày cũ'})}}
+  if(tab==='d'){var mb=$('mb');if(mb){var rc=fkid(mb,/Đối chiếu với đơn/,'.box');foldWrap([rc],{k:'rc',ic:'🧾',t:'Đối chiếu với đơn thuốc',s:'So thuốc đang dùng với đơn gần nhất'});
+      var ac=frun(mb,/Thuốc đang dùng/,function(e){return /^Ô màu/.test(ftxt(e))});if(ac.length){var n=ac.filter(function(e){return e.matches('.box')}).length,h2=ac.shift();h2.remove();var nx2=ac[ac.length-1]&&ac[ac.length-1].nextElementSibling;if(nx2&&/^Ô màu/.test(ftxt(nx2)))ac.push(nx2);
+        foldWrap(ac,{k:'act',ic:'💊',t:'Thuốc đang dùng ('+n+')',s:ac.filter(function(e){return e.matches('.box')}).map(function(e){return fhd(e)}).join(', ').slice(0,90)})}
+      var ad=frun(mb,/Đối chiếu 7 ngày/);if(ad.length){ad.shift().remove();foldWrap(ad,{k:'adh',ic:'📊',t:'Uống thuốc 7 ngày gần nhất',s:(ftxt(ad[0]).match(/\d+\/\d+[^)]*\)/)||[''])[0]})}}}
+  if(tab==='i'){var ih=[].slice.call(a.children).filter(function(e){return e.matches('div.m')&&/Bấm một vòng tròn/.test(ftxt(e))})[0];foldWrap([ih],{k:'ihelp',ic:'❔',t:'Cách chọn vị trí tiêm',s:'Đọc một lần là biết'});
+    var hs=fkid(a,/Lịch sử tiêm/,'.box');foldWrap([hs],{k:'ihist',ic:'📋',t:'Lịch sử tiêm gần đây',s:hs?fcnt(hs,'tr, li, .hr')+' mũi':''})}
+  if(tab==='x'){var fl=$('fl');foldWrap([fl],{k:'fl',ic:'＋',t:'Thêm kết quả xét nghiệm',s:'Gõ hoặc dán kết quả'});
+    var ld=[].slice.call(a.children).filter(function(e){return e.matches('div.box')&&/^\d{2}\/\d{2}\/\d{4}/.test(fhd(e))});
+    ld.forEach(function(e,i){var d0=fhd(e).slice(0,10),nb=fcnt(e,'.bad, td.hi, .do'),nr=fcnt(e,'tbody tr');foldWrap([e],{k:'lab'+d0,ic:'🧪',t:'Xét nghiệm '+d0,s:(nr?nr+' chỉ số':'')+(nb?', '+nb+' ngoài khoảng':''),d:i===0})})}
+}
+
 // Older versions could give two records the same id after a large import; one delete then removed both.
 // Up to 1.7.1 the photo reader could save the slip's heading ("Khoa phòng... Đối tượng: BHYT (95%)") as a result: take those rows out.
 function labClean(){var ch=0;P.forEach(function(p){if(!p||!Array.isArray(p.x))return;p.x.forEach(function(e){if(!e||!Array.isArray(e.i))return;var n=e.i.length;
@@ -3448,6 +3498,7 @@ document.addEventListener('click',function(e){
   if(D.demo){demoAdd();render();return}
   if(D.pwed!==undefined){pwEd=D.pwed==='1';pwErr='';render();if(pwEd){var q1=$('pw1');if(q1)q1.focus()}return}
   if(D.pwrm){if(armed!=='pwrm'){armed='pwrm';render();return}armed=null;BPW='';try{localStorage.removeItem('bn-pw')}catch(e){}pwEd=false;bmsg='Đã bỏ mật khẩu sao lưu. File xuất ra từ giờ không được khóa.';berr=false;render();return}
+  if(D.vsw){try{lsS('bn-view',foldOn()?'full':'fold')}catch(e){}render();return}
   if(D.advx){lastAdv=null;var ab0=$('advb');if(ab0)ab0.remove();return}
   if(D.ipgo){impGo();return}
   if(D.ipno){impPlan=null;render();return}
